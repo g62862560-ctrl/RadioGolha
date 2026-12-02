@@ -27,9 +27,6 @@ try
 {
     var selections = args[3..].Select(input => Endpoints.Attempts(
         presets.FirstOrDefault(p => p.Name.Equals(input, StringComparison.OrdinalIgnoreCase))?.Url ?? input)).ToArray();
-    // FFmpeg reads these process environment settings. This experiment uses direct connections only.
-    foreach (var name in new[] { "http_proxy", "https_proxy", "all_proxy" })
-        Environment.SetEnvironmentVariable(name, null);
     using var stop = new CancellationTokenSource();
     ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; stop.Cancel(); };
     Console.CancelKeyPress += cancel;
@@ -54,16 +51,4 @@ catch (Exception e)
 {
     Events.Log("fatal", new { error = e.GetType().Name, e.HResult });
     return 1;
-}
-
-internal static class Events
-{
-    public static void Log(string kind, object? fields = null)
-    {
-        var row = new Dictionary<string, object?> { ["event"] = kind, ["utc"] = DateTimeOffset.UtcNow, ["pid"] = Environment.ProcessId };
-        if (fields is not null)
-            foreach (var field in fields.GetType().GetProperties()) row.Add(field.Name, field.GetValue(fields));
-        Console.WriteLine(JsonSerializer.Serialize(row));
-        Console.Out.Flush();
-    }
 }

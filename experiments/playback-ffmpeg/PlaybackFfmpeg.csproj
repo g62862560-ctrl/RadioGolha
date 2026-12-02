@@ -9,5 +9,6 @@
   <ItemGroup>
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <EmbeddedResource Include="../../src/RadioGolha/radios.json" LogicalName="radios.json" />
+    <Compile Remove="tests/**/*.cs" />
   </ItemGroup>
 </Project>

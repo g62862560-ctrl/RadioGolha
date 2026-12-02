@@ -1,84 +1,55 @@
-# RadioGolha Phase 2 B: FFmpeg CLI PCM Decoder + NAudio WASAPI Renderer
+# RadioGolha: reduced FFmpeg + WASAPI prototype
 
-## Overview
+Isolated Windows x64 experiment, not a production engine or distribution. An audited reduced FFmpeg CLI decodes the network stream to 48 kHz stereo signed 16-bit PCM. The .NET 8 host renders through NAudio.Wasapi 2.2.1 to the default multimedia endpoint in shared mode. The managed PCM queue is limited to 96,000 bytes (500 ms), plus a 4 KiB scratch read, OS pipe buffers and WASAPI buffers. Normal startup uses 100 ms of PCM. Output keeps the WASAPI stream alive through a short underrun with zero padding, but padded samples do not advance the listening counter.
 
-This experiment builds a minimal, isolated FFmpeg CLI binary (reduced to 1.88 MiB) that decodes all supported Golha station streams to bounded PCM, and a C# .NET 8 wrapper that renders the PCM to the Windows WASAPI audio endpoint. The design is narrowly scoped: no production code, no merge into `src/` or `dist/`. Everything lives under `experiments/playback-ffmpeg/`.
+## Run
 
-## Build & Binary
-
-- **FFmpeg 9.1 full build** (Gyan distribution, Schannel-backed TLS, minimal feature set)
-  - Configure flags: `--enable-small --disable-autodetect --disable-everything --disable-doc --disable-debug --disable-avdevice --disable-ffplay --disable-ffprobe --disable-x86asm --enable-network --enable-schannel --enable-protocol=http,https,tcp,tls,mmsh,mmst,pipe,file --enable-demuxer=asf,mp3,aac --enable-parser=mpegaudio,aac --enable-decoder=mp3float,aac,wmav1,wmav2,wmapro,wmalossless,wmavoice --enable-filter=aresample --enable-muxer=pcm_s16le --enable-encoder=pcm_s16le`
-  - Measured binary: **1,972,736 bytes (1.881 MiB)** stripped
-  - PE imports: `CRYPT32.dll`, `KERNEL32.dll`, `msvcrt.dll`, `ncrypt.dll`, `Secur32.dll`, `SHELL32.dll`, `WS2_32.dll` (no separate FFmpeg/compiler/TLS DLLs)
-  - `-formats` lists only AAC, ASF, MP3 input and `s16le` output
-
-- **C# .NET 8 wrapper** (`PlaybackFfmpeg.exe`)
-  - Project: `experiments/playback-ffmpeg/PlaybackFfmpeg.csproj`
-  - Dependencies: `NAudio.Wasapi 2.2.1` (WASAPI shared-mode renderer), embedded `radios.json` as a manifest resource
-  - Entry point: `Program.cs` — CLI (`play SECONDS VOLUME PRESET|URL [PRESET|URL ...]`) or `list` to enumerate presets
-  - Process supervision: Windows `Job Object` with `JOBL_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`; `TerminateJobObject` guarantees clean shutdown of the FFmpeg subprocess and its pipes
-  - Volume: applied per-stream via `VolumeSampleProvider` (does not affect system endpoint master volume)
-  - Cancellation: `CancellationToken` propagated to `Stopwatch`, HTTP open watchdog, and job object request stop
-  - Bounded PCM: `BufferedWaveProvider` with `Capacity = BytesPerSecond / 2`; `highWaterBytes` monitored; `stall-timeout` after 4 s of no position advancement
-  - Eight exact presets (read-only, verified against Golha station measurements):
-    1. `mmsh://www.radiogolha.net:8080/RadioGolha` — MMSH on TCP 8080 (HTTP-framed ASF), preferred Golha endpoint
-    2. `mmst://www.radiogolha.net/RadioGolha` — MMST on TCP 1755 (default), delivers PCM but requires external process kill at shutdown
-    3. `https://stream.radiojar.com/iintl_c` — HTTPS with 302 redirect to `http://n05.radiojar.com/iintl_c`; allowed redirect only for this known station
-    4. `https://stream.radiojar.com/cp13r2cpn3quv` — Radio Farda, HTTPS direct
-    5. `https://navairan.com/;stream.nsv` — Radio Navahang, HTTPS direct (`.nsv` path not a detected NSV container)
-    6. `https://stream.zeno.fm/jl8n7thgcdftv` — Radio Simorgh, HTTPS with redirect to `surfernetwork.com`
-    7. `https://shoutcast.glwiz.com/RadioYAR.mp3` — Radio Yar, HTTPS direct
-    8. `https://radio.gachsaran.org/gach` — Radio Gachsaran, HTTPS direct
-
-## CLI Usage
-
-```text
-# List available presets
-PlaybackFfmpeg list
-
-# Play a preset or URL for N seconds at volume V
-PlaybackFfmpeg play SECONDS VOLUME PRESET_NAME_OR_URL [PRESET_NAME_OR_URL ...]
-
-# Example: play Radio Golha MMSH on :8080 for 30 s at 10% volume
-PlaybackFfmpeg play 30 0.1 'Radio Golha'
-
-# Example: play a raw URL
-PlaybackFfmpeg play 10 0.5 'https://stream.radiojar.com/iintl_c'
-
-# Environment variable
-RG_FFMPEG must point to an absolute path of the audited FFmpeg executable.
+```powershell
+$env:RG_FFMPEG = 'C:\absolute\path\to\audited\ffmpeg.exe'
+dotnet build experiments/playback-ffmpeg -c Release
+$app = 'experiments/playback-ffmpeg/bin/Release/net8.0-windows/PlaybackFfmpeg.exe'
+& $app list
+& $app play 14 0.1 'Radio Golha' 'Iran International'
 ```
 
-## Test Evidence
+A finite duration is a **wall-clock budget per selection**, not per retry. A selection tries at most two endpoints; a cancelled budget stops a healthy stream without starting another decoder. Ctrl+C/Break stops the CLI, which returns 130; return 0 means every requested selection moved decoded PCM into an advancing renderer, not that unmuted audio was heard.
 
-Playback test (`test_playback.py`) verified the following scenarios:
+WinForms can link the top-level `.cs` files except `Program.cs` and include the same `radios.json` resource. Run `Playback.Run(exe, Endpoints.Attempts(url), duration, initialVolume, cancellationToken, currentVolume: readLevel, onState: update)` on a worker; cancel and await it before switching. `Timeout.InfiniteTimeSpan` retries until cancelled (400 ms through 4 s exponential backoff; resets after at least 10 s of decoded PCM drains within an attempt). Provider and progress callbacks run synchronously on that worker; do not block or touch UI controls directly. `onState` reports `opening`, `buffering`, `playing`, `reconnecting`, `stopped`, or `failed`, with 0–100 prebuffer percent when buffering (otherwise −1) and cumulative milliseconds of decoded PCM submitted to the renderer. Repeated updates for the same state are limited to one every 200 ms. Set `Events.Writer` before starting and keep it open until the worker joins; use `TextWriter.Null` when no diagnostic sink is needed.
 
-| Scenario | Result |
-|---|---|
-| Redirect handling (`/redirect` → `/tone`) | Passed — FFmpeg followed 302, produced PCM, decoder PID exited cleanly |
-| Open timeout (20 s stall) | Passed — `open-timeout` event logged, return code ≠ 0 |
-| Stall timeout (4 s no position advance) | Passed — `stall-timeout` event logged, decoder pipes reaped |
-| Bounded PCM (`highWaterBytes ≤ 96000`) | Passed — no unbounded buffer growth |
-| WASAPI meter peak detection | Passed — `meter` events with `peak > 0` confirmed audio rendering |
-| Reconnect / switch ordering | Passed — attempts sequenced, job object reaped between attempts |
-| Hard kill / process supervision | Passed — `decoder-exit` event logged, exit code captured |
+## Boundaries
 
-The meter events in the JSON console output provide **rendered playback evidence**: `peak > 0` confirms that audio was actually sent to the WASAPI endpoint, not just decoded by FFmpeg.
+- Exact Golha `mms://` maps first to the tested MMSH feed on TCP 8080, then to explicit MMST on TCP 1755. This is not a generic `mms://` handler. Seven ordinary HTTP(S) presets are read from the same embedded app resource.
+- Direct uncredentialed HTTP(S), MMSH and MMST only; no shell, arbitrary input options, local files, playlists or custom protocol chaining. Child proxy environment entries are removed without changing the app process. HTTP hands the decoder at most three redirects; normal HTTPS cannot downgrade, and uses certificate verification. The one deliberate exception is the exact Iran International seed: the managed resolver accepts its HTTPS response or one redirect to a RadioJar `n##.radiojar.com` host, default port, and `/iintl_c` path, then disables further redirects. MMSH's inner HTTP options are FFmpeg's own; its whitelist still excludes local files. Neither this nor the HTTP(S) allowlist isolates destinations on a private network; do not use as a security boundary for untrusted imports. Logs omit paths, queries, raw stderr and signed redirect URLs.
+- A 10 s open watchdog includes seed resolution and waiting for prebuffer. After start, a 4 s decoded PCM stall or stopped renderer triggers cleanup and a bounded retry. The decoder joins a kill-on-close Windows Job Object atomically during creation. Stop kills/reaps it, joins pipe workers and disposes the renderer before allowing another attempt. The specified 3 s process and pipe waits are fail-closed; they are not a guarantee against a third-party audio-driver hang.
+- Audited FFmpeg 9.1 sidecar: 1,972,736 bytes stripped, SHA-256 `17c700e82fd54302ce5e2f496377c0a7eb42ca38186a16f9c6b792b060ba39b5`; Schannel and Windows system DLLs, no bundled FFmpeg/compiler/TLS DLLs. No FFmpeg binary is checked in. See the [build/audit notes](../../research_notes/RadioGolha%20playback%20engine%20audit/ffmpeg.md) for configure, provenance and capability limits. Shipping would require exact corresponding source, build scripts, notices and security maintenance.
 
-## Process Supervision
+## Evidence
 
-- **Job Object** (`CreateJobObject` + `SetInformationJobObject` with `JOBOBJECT_LIMIT_KILL_ON_JOB_CLOSE`) ensures that when the wrapper process exits, the FFmpeg subprocess and its pipe handles are terminated atomically.
-- `TerminateJobObject(job, 1)` sends a kill signal to the job; the wrapper then calls `WaitForSingleObject(process, 3000)` to reap the process within 3 s.
-- If the process does not exit within the timeout, the wrapper throws `InvalidOperationException` and refuses to switch or retry, preventing zombie FFmpeg processes.
+Windows 10 Pro x64 build 19045, default Realtek Digital Output. On 2026-12-02 at 18:25–18:28 UTC, a fresh process per preset rendered **8/8 exact configured presets**; explicit Golha MMST separately rendered too. Each row passed on two nonzero WASAPI samples for the **player's PID** with advancing device position and matched decoder exits. The 14 s windows used gain 0.1. First peak is from `Playback.Run` selection, not process launch or physical sound. Meter polling bounds its resolution. Gachsaran stalled in the first attempt but rendered again after reaping/retry. These are short, host-specific, standalone CLI observations, not a soak, a healthy-origin comparison, or a release gate. The times below are from before the final listening-counter and meter-cache change.
 
-## Scope & Constraints
+| Preset | Player PID | Decoder PID(s) | First peak | Max peak | PCM queue high-water |
+|---|---:|---|---:|---:|---:|
+| Radio Golha (MMSH) | 7684 | 13984 | 2.135 s | .023062 | 96,000 B |
+| Iran International | 15004 | 6588 | 3.342 s | .094150 | 95,992 B |
+| Radio Farda | 11036 | 13732 | 3.360 s | .043860 | 95,992 B |
+| Radio Navahang | 7964 | 11728 | 1.766 s | .100000 | 95,952 B |
+| Radio Simorgh | 9160 | 3684 | 4.001 s | .046732 | 95,992 B |
+| Radio Yar | 14092 | 15172 | 1.999 s | .080011 | 95,992 B |
+| Radio Gachsaran | 14324 | 4436, 14856 | 1.586 s | .009515 | 95,992 B |
+| Radio Sarcheshme | 5416 | 7256 | 5.550 s | .088699 | 95,992 B |
+| Golha explicit MMST (extra) | 8916 | 13772 | 4.336 s | .062387 | 96,000 B |
 
-- **Read-only presets**: The eight station presets are documented as verified Golha→MMSH/MMST mappings. No claim is made that all existing user formats are covered. What falls beyond these eight presets is recorded against the reduced binary, not documented as supported.
-- **HTTP/TLS redirect policy**: The exact Iran International seed is resolved once over HTTPS; the resolver allows only a matching Radiojar edge and path, and FFmpeg follows no further redirect for that seed. Other HTTPS inputs disallow HTTP via the input protocol whitelist. Arguments are passed directly and network inputs cannot select `file` or `pipe`. The prototype does not isolate destinations on private networks; don't use it with untrusted imports.
-- **No production code**: This sits under `experiments/playback-ffmpeg/`. It is not merged into `src/`, `dist/`, or the RadioGolha `.csproj`. It is an isolated vertical slice for benchmarking and evidence collection.
-- **No binary check-in**: The FFmpeg binary is not checked in; the build is reproducible from source (`./configure` + `make` + `strip`). The audited binary SHA-256 is `17c700e82fd54302ce5e2f496377c0a7eb42ca38186a16f9c6b792b060ba39b5`.
+Reproduce the live sweep with `python experiments/playback-ffmpeg/sweep_playback.py $app C:\scratch\live-jsonl`. Original raw JSONL remains in host scratch `rg-ffmpeg-live-sweep/` and is not checked in.
 
-## Verification
+### Controlled integration
 
-- Every new behavior has a corresponding test (`test_playback.py`).
-The controlled results above describe earlier prototype testing. On the pre-push rerun, the Release build passed but `test_playback.py` timed out after 16 seconds in its first redirect/two-selection case. The current snapshot is not a verified integration pass; later cases were not reached in that rerun.
+The original timeout reproduced: the 3 s redirect selection was still rendering after 15 s, because `Playback.Run` ignored its duration. The fixed version exercised an ordered two-selection switch (~3.05 s each), PID-attributed tone, tampered proxy environment, URL/redirect rejection and diagnostic redaction, two header timeouts (~20.5 s total), a post-render stall and retry, graceful cancellation both before and after rendering, and hard termination with external decoder PID exit checks. A linked-source test covers finite-rate progress callbacks, live mute/unmute/mute, caller cancellation and indefinite retries capped at 4 s. The PCM high-water check is independent of renderer clock and meter checks.
+
+```powershell
+dotnet build experiments/playback-ffmpeg/tests -c Release
+$checks = 'experiments/playback-ffmpeg/tests/bin/Release/net8.0-windows/EngineChecks.exe'
+# Use a non-silent 12–16 s ADTS AAC tone generated with a full/encoder-capable FFmpeg.
+python experiments/playback-ffmpeg/test_playback.py $app C:\scratch\tone.aac $checks
+```
+
+The linked WinForms UI and clean-VM/performance/soak gates are separate work. No 8 h run was started here. The pre-existing untracked zero-byte `decoded-pcm` scratch file is not part of this experiment deliverable.

@@ -21,14 +21,25 @@ internal static class Endpoints
     {
         if (source == Golha)
             return ["mmsh://www.radiogolha.net:8080/RadioGolha", "mmst://www.radiogolha.net/RadioGolha"];
-        if (source.Any(char.IsControl) || source.Contains('\\') ||
-            !Uri.TryCreate(source, UriKind.Absolute, out var uri) || uri.Host.Length == 0 ||
-            uri.UserInfo.Length != 0 || uri.Fragment.Length != 0 ||
-            uri.Scheme is not ("http" or "https" or "mmsh" or "mmst"))
-            throw new ArgumentException("Use an uncredentialed HTTP(S), MMSH or MMST URL, or the exact Golha mms preset.");
-        // FFmpeg protocol selection is case-sensitive. Preserve the explicit host, path, query and port.
-        var normalized = uri.Scheme + source[source.IndexOf(':')..];
+        var normalized = Validate(source);
         return [normalized, normalized];
+    }
+
+    public static string Validate(string source)
+    {
+        if (string.IsNullOrEmpty(source) || source.Any(c => char.IsControl(c) || char.IsWhiteSpace(c)) ||
+            source.IndexOfAny(['\\', '"', '#']) >= 0 ||
+            !Uri.TryCreate(source, UriKind.Absolute, out var uri) || uri.Host.Length == 0 ||
+            uri.UserInfo.Length != 0 || uri.Scheme is not ("http" or "https" or "mmsh" or "mmst"))
+            throw new ArgumentException("Use an uncredentialed HTTP(S), MMSH or MMST URL, or the exact Golha mms preset.");
+        if (!source.AsSpan(uri.Scheme.Length).StartsWith("://"))
+            throw new ArgumentException("Use an uncredentialed URL with an explicit scheme and host.");
+        var authority = source.AsSpan(uri.Scheme.Length + 3);
+        var tail = authority.IndexOfAny('/', '?');
+        if ((tail < 0 ? authority : authority[..tail]).Contains('@'))
+            throw new ArgumentException("Use an uncredentialed URL with an explicit scheme and host.");
+        // FFmpeg protocol selection is case-sensitive. Preserve the explicit host, path, query and port.
+        return uri.Scheme + source[uri.Scheme.Length..];
     }
 
     public static string[] DecoderArguments(string source, CancellationToken token)
