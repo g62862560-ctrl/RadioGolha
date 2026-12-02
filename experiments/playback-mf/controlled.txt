@@ -1,0 +1,179 @@
+913950899240 pid=3768 shell-ready
+> play 0.1 http://127.0.0.1:51633/hang-open.mp3
+913952954612 pid=3768 state opening attempt=1 worker=12608
+913955387133 pid=12608 source-opening
+> play 0.1 C:\Users\asus\AppData\Local\Temp\opencode\rgwinbench\tone.mp3
+913962063344 pid=3768 worker-reaped worker=12608 exit=-1 killed=True stop-ms=332
+913962082151 pid=3768 state stopped reason=cancelled
+913962375732 pid=3768 state opening attempt=1 worker=12400
+913967161004 pid=12400 source-opening
+913970428345 pid=12400 source-open format=16 bit PCM: 44100Hz 1 channels capacity=70560
+913970743131 pid=12400 decoded-nonzero bytes=4410
+913977060065 pid=12400 output-clock
+913977061343 pid=3768 state playing worker=12400
+> stop
+913992772825 pid=3768 worker-reaped worker=12400 exit=0 killed=True stop-ms=1571
+913992774292 pid=3768 state stopped reason=cancelled
+> play 0.1 http://127.0.0.1:51633/hang-read.mp3
+914006077888 pid=3768 state opening attempt=1 worker=5080
+914022063550 pid=5080 source-opening
+127.0.0.1 - - [02/Dec/2026 17:33:50] "GET /hang-read.mp3 HTTP/1.1" 200 -
+914023039812 pid=5080 source-open format=16 bit PCM: 44100Hz 1 channels capacity=70560
+127.0.0.1 - - [02/Dec/2026 17:33:50] "GET /hang-read.mp3 HTTP/1.1" 200 -
+914025309896 pid=5080 decoded-nonzero bytes=4410
+914027526405 pid=5080 output-clock
+914027527980 pid=3768 state playing worker=5080
+914028882096 pid=5080 output-clock
+914030279054 pid=5080 output-clock
+914031680993 pid=5080 output-clock
+914033073274 pid=5080 output-clock
+914034449885 pid=5080 output-clock
+914035828213 pid=5080 output-clock
+914037209479 pid=5080 output-clock
+914038611346 pid=5080 output-clock
+914040030137 pid=5080 output-clock
+914041424642 pid=5080 output-clock
+914042846892 pid=5080 output-clock
+914044242881 pid=5080 output-clock
+914045691721 pid=5080 output-clock
+914047255709 pid=5080 output-clock
+914048709242 pid=5080 output-clock
+914050445543 pid=5080 output-clock
+914052131590 pid=5080 output-clock
+914053414872 pid=5080 output-clock
+914054828895 pid=5080 output-clock
+914056224253 pid=5080 output-clock
+914057626664 pid=5080 output-clock
+914059005730 pid=5080 output-clock
+914060494090 pid=5080 output-clock
+914061877115 pid=5080 output-clock
+914063470810 pid=5080 output-clock
+914064918594 pid=5080 output-clock
+914066461025 pid=5080 output-clock
+914067919464 pid=5080 output-clock
+914069295207 pid=5080 output-clock
+914071983386 pid=5080 output-clock
+914073558927 pid=5080 output-clock
+914074953827 pid=5080 output-clock
+914076363769 pid=5080 output-clock
+914077925561 pid=5080 output-clock
+914079523776 pid=5080 output-clock
+914080926158 pid=5080 output-clock
+914082331724 pid=5080 output-clock
+914083775358 pid=5080 output-clock
+914085128432 pid=5080 output-clock
+914086661397 pid=5080 output-clock
+914088044112 pid=5080 output-clock
+914089339027 pid=5080 output-clock
+914090859413 pid=5080 output-clock
+914092330305 pid=5080 output-clock
+914093705327 pid=5080 output-clock
+914095251924 pid=5080 output-clock
+914096798828 pid=5080 output-clock
+914098192399 pid=5080 output-clock
+914099618772 pid=5080 output-clock
+914101032799 pid=5080 output-clock
+914102410520 pid=5080 output-clock
+914103839273 pid=5080 output-buffering
+914103840586 pid=3768 state buffering worker=5080
+914162604013 pid=3768 watchdog reason=stall worker=5080
+914165694679 pid=3768 worker-reaped worker=5080 exit=-1 killed=True stop-ms=309
+914165696161 pid=3768 state retrying next=2
+914173304427 pid=3768 state opening attempt=2 worker=5896
+> stop
+914176421887 pid=3768 worker-reaped worker=5896 exit=-1 killed=True stop-ms=310
+914176438351 pid=3768 state stopped reason=cancelled
+> play 0.1 http://127.0.0.1:51633/hang-read.mp3
+914176592016 pid=3768 state opening attempt=1 worker=9076
+914180267600 pid=9076 source-opening
+127.0.0.1 - - [02/Dec/2026 17:34:06] "GET /hang-read.mp3 HTTP/1.1" 200 -
+914188916133 pid=9076 source-open format=16 bit PCM: 44100Hz 1 channels capacity=70560
+127.0.0.1 - - [02/Dec/2026 17:34:07] "GET /hang-read.mp3 HTTP/1.1" 200 -
+914192341646 pid=9076 decoded-nonzero bytes=4410
+914195263911 pid=9076 output-clock
+914195265345 pid=3768 state playing worker=9076
+914196588113 pid=9076 output-clock
+914198115283 pid=9076 output-clock
+914199482980 pid=9076 output-clock
+914200902154 pid=9076 output-clock
+914202265143 pid=9076 output-clock
+914203735735 pid=9076 output-clock
+914205113538 pid=9076 output-clock
+914206557578 pid=9076 output-clock
+914208051086 pid=9076 output-clock
+914209465572 pid=9076 output-clock
+914210861399 pid=9076 output-clock
+914212393484 pid=9076 output-clock
+914214260969 pid=9076 output-clock
+914215581079 pid=9076 output-clock
+914217024459 pid=9076 output-clock
+914218424734 pid=9076 output-clock
+914219820407 pid=9076 output-clock
+914221239796 pid=9076 output-clock
+914222772814 pid=9076 output-clock
+914224264660 pid=9076 output-clock
+914225938430 pid=9076 output-clock
+914227348305 pid=9076 output-clock
+914228764093 pid=9076 output-clock
+914230205147 pid=9076 output-clock
+914231605706 pid=9076 output-clock
+914232963528 pid=9076 output-clock
+914234445437 pid=9076 output-clock
+914236612366 pid=9076 output-clock
+914237925162 pid=9076 output-clock
+914239352524 pid=9076 output-clock
+914240789633 pid=9076 output-clock
+914242145989 pid=9076 output-clock
+914243552448 pid=9076 output-clock
+914244887123 pid=9076 output-clock
+914246283212 pid=9076 output-clock
+914247648794 pid=9076 output-clock
+914249059240 pid=9076 output-clock
+914250634839 pid=9076 output-clock
+914252175190 pid=9076 output-clock
+914253589097 pid=9076 output-clock
+914255072713 pid=9076 output-clock
+914256503068 pid=9076 output-clock
+914257789645 pid=9076 output-clock
+914259262560 pid=9076 output-clock
+914260559666 pid=9076 output-clock
+914261945936 pid=9076 output-clock
+914263347865 pid=9076 output-clock
+914264770812 pid=9076 output-clock
+914266103339 pid=9076 output-clock
+914267648904 pid=9076 output-clock
+914269028924 pid=9076 output-clock
+914270451901 pid=9076 output-buffering
+914270453075 pid=3768 state buffering worker=9076
+> stop
+914273596319 pid=3768 worker-reaped worker=9076 exit=-1 killed=True stop-ms=312
+914273619667 pid=3768 state stopped reason=cancelled
+> play 0.1 http://127.0.0.1:51633/empty.mp3
+914273988431 pid=3768 state opening attempt=1 worker=6456
+914280278319 pid=6456 source-opening
+127.0.0.1 - - [02/Dec/2026 17:34:16] "GET /empty.mp3 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 17:34:16] "GET /empty.mp3 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 17:34:17] "GET /empty.mp3 HTTP/1.1" 200 -
+914291784908 pid=6456 source-error COMException 0xC00D36C4
+914291840311 pid=6456 worker-error COMException 0xC00D36C4
+914292688079 pid=3768 worker-reaped worker=6456 exit=1 killed=False stop-ms=1
+914292688761 pid=3768 state retrying next=2
+914300769144 pid=3768 state opening attempt=2 worker=6932
+914316164774 pid=6932 source-opening
+127.0.0.1 - - [02/Dec/2026 17:34:20] "GET /empty.mp3 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 17:34:21] "GET /empty.mp3 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 17:34:21] "GET /empty.mp3 HTTP/1.1" 200 -
+914337428814 pid=6932 worker-error COMException 0xC00D3E84
+914338444965 pid=3768 worker-reaped worker=6932 exit=1 killed=False stop-ms=0
+914338445793 pid=3768 state retrying next=3
+914352258118 pid=3768 state opening attempt=3 worker=11824
+914358627583 pid=11824 source-opening
+127.0.0.1 - - [02/Dec/2026 17:34:24] "GET /empty.mp3 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 17:34:24] "GET /empty.mp3 HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 17:34:24] "GET /empty.mp3 HTTP/1.1" 200 -
+914369292967 pid=11824 source-error COMException 0xC00D3E84
+914369443941 pid=11824 worker-error COMException 0xC00D3E84
+914370929863 pid=3768 worker-reaped worker=11824 exit=1 killed=False stop-ms=0
+914370930458 pid=3768 state failed reason=attempts-exhausted
+> quit
+controlled regressions passed
