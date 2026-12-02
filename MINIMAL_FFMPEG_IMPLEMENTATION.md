@@ -2,7 +2,7 @@
 
 ## خلاصهٔ اجرایی
 
-نمونهٔ مستقل ویندوز با همان ساختار C# و WinForms، بدون استفاده از LibVLC، ساخته شد. هر هشت ایستگاه با نشانی‌های اصلی در برنامه پخش شدند. خروجی غیرصفر WASAPI به فرایند خود برنامه منتسب شد؛ بنابراین نتیجه صرفاً رمزگشایی PCM نیست. در ۱۰۰ چرخهٔ تعویض و توقف نسخهٔ قابل‌حمل هنگام انتظار پاسخ سرور، کندترین توقف ۸۵ میلی‌ثانیه بود. پس از برقراری دوبارهٔ اتصال در آزمون محلی، پخش در حدود ۲٫۲ ثانیه از سر گرفته شد. نسخهٔ قابل‌حمل، ‎.NET‎ و FFmpeg را همراه دارد. هنوز آزمون هشت‌ساعته و آزمون روی ویندوز تمیز بدون VLC انجام نشده‌اند؛ جایگزینی LibVLC در نسخهٔ اصلی فعلاً توصیه نمی‌شود. شاخهٔ اصلی و برنامهٔ اندروید دست‌نخورده‌اند.
+نمونهٔ مستقل ویندوز RadioGolha با همان ساختار C# و WinForms و بدون LibVLC، با موتور FFmpeg و WASAPI ساخته و آزمایش شد. هر ۸ ایستگاه با نشانی‌های اصلی پخش شدند و خروجی صوتی WASAPI به فرایند برنامه منتسب شد (نتیجه صرفاً رمزگشایی PCM نیست). در ۱۰۰ چرخهٔ تعویض و توقف هنگام انتظار پاسخ سرور، کندترین توقف ۸۵ میلی‌ثانیه بود و هر ۲۰۰ decoder خاتمه یافت. در ۱۰۰ تعویض صتا-به-صتا روی MP3/AAC محلی، هر decoder جدیدRender شد و decoder قبلی قبل از راه‌اندازی بعدی خاتمه یافت. پس از قطع و اتصال سرور محلی، صدا ۲٫۱۸ ثانیه پس از بازگشت سرور برگشت. نسخهٔ قابل‌حمل، دات‌نت و FFmpeg را همراه دارد (فولدر ZIP ۸۰٫۱ مگابایت؛ نسخه فشرده ۷۴٫۳ مگابایت با اجراِ اولیئ کندتر). آزمون هشت‌ساعته، ویندوز تمیز بدون VLC/.NET، قطع شبکه واقعی، کیفیت صدا و حجم هنوز انجام نشده‌اند؛ جایگزینی LibVLC در نسخه اصلی فعلاً توصیه نمی‌شود. شاخه اصلی و برنامه اندروید دست‌نخورده‌اند.
 
 ## Run and reproduce
 
@@ -35,21 +35,27 @@ python experiments/minimal-ffmpeg-winforms/test_winforms.py PATH_TO_EXE --url ht
 
 The soak command needs an approved live stream and an uninterrupted, awake Windows audio session. Use a disposable user profile/VM for clean-machine testing. Disconnecting the whole host’s network would also disconnect this work session; the local fixture separately tests loss and restoration of the server connection, not NIC/DNS/Wi-Fi handover.
 
-## Package comparison
+## Package analysis: why ~166 MB when FFmpeg is 1.88 MiB
 
-Both are Release, self-contained, untrimmed Windows x64 WinForms folders. The LibVLC package includes the native core and plugin tree needed by the app; the FFmpeg package includes its corresponding source and notices. This is a footprint comparison, not a claim that the LibVLC baseline folder is a distributable product.
+The FFmpeg binary itself is 1,972,736 bytes (~1.88 MiB), about 1.2% of the folder. The complete portable folder is ~166 MB because the .NET 8 Windows desktop runtime is self-contained: it bundles `coreclr.dll`, the framework libraries, `System.Windows.Forms.dll`, NAudio, the CoreAudioApi interop, the app EXE (~152 KB), and related dependencies. The runtime is the dominant contributor; FFmpeg is a small sidecar.
 
-| Metric | LibVLC baseline | FFmpeg prototype |
-|---|---:|---:|
-| Folder, logical bytes | 300,635,791 | 166,631,085 |
-| Extracted file allocation estimate, bytes | 301,809,664 | 167,137,280 |
-| Compressed ZIP, bytes | 134,620,930 | 80,083,602 |
+Three Release, self-contained, untrimmed Windows x64 WinForms layouts were built with `Publish-Portable.ps1`. All include the audited FFmpeg 9.1 sidecar, its pinned source archive and build recipe under `ThirdParty/`, LGPL/NAudio notices, and the app source under `Source/`:
 
-Tested portable ZIP SHA-256: `1555085B673B5A77182E1DD28CA934FFCED6632CE8312B09F2E8ED4F418770E8`.
+| Layout | Folder, logical bytes | Compressed ZIP, bytes | ZIP SHA-256 | First launch | Repeat launch |
+|---|---:|---:|---:|---:|---:|
+| Folder | 166,702,620 | 80,107,655 | `AC38E101…52720` | 788 ms | ~241 ms |
+| SingleFile | 160,214,742 | 76,316,786 | `4671DB52…E5E3` | 1,557 ms | ~262 ms |
+| SingleFileCompressed | 80,813,640 | 74,265,368 | `D5A6F932…379A` | 1,886 ms | ~397 ms |
 
-Allocation estimate rounds each file to the host’s 4,096-byte NTFS cluster; excludes metadata and does not model filesystem compression or resident small files. The ZIP is about 40.5% smaller than the comparable app-plus-LibVLC bundle, but larger than the stock application EXE by itself (which excludes VLC).
+Single-file modes embed managed assemblies in one EXE but FFmpeg must remain loose next to it; compressed mode shrinks the ZIP ~5% more than Folder but costs ~8 MB one-time bundle extraction on first launch and ~150 ms steady-state startup. Folder is fastest and simplest; SingleFileCompressed is best only when download size dominates and the slower first launch is acceptable.
 
-The Windows desktop runtime dominates the remaining size. Keep the folder and replaceable FFmpeg sidecar as the default. Single-file managed bundling would still need the sidecar or add extraction and licensing/replacement complexity; no single-file timing is claimed. WASAPI peaks establish audio output, not perceptual equivalence.
+Tested portable ZIP SHA-256 (Folder layout): `AC38E101ADF6B597FC008B51112FE46C2C78B36F4DA6A3AF5ADCBFC227852720`. The Folder EXE and DLLs are byte-identical to the playback-tested build; only source/notice files were added to the ZIP.
+
+Allocation estimate rounds each file to the host’s 4,096-byte NTFS cluster; excludes metadata and does not model filesystem compression or resident small files. The Folder ZIP is about 40.5% smaller than the comparable app-plus-LibVLC bundle (80,107,655 vs 134,620,930 bytes), but larger than the stock application EXE by itself (which excludes VLC).
+
+Safe removals considered and rejected: trimming (unsupported with WinForms reflection-based layout), removing FFmpeg source/notices (LGPL redistribution requirement), removing the sidecar (no replacement decoder). Debug symbols are already disabled (`DebugType=None`); the loose-file layout already excludes `bin`/`obj` and local profiles.
+
+Keep the Folder layout as the default: fastest startup, simplest debugging, fully playback-tested (8/8 stations, 100 blocked cycles, local recovery). Use `Publish-Portable.ps1 -Layout SingleFileCompressed` only when download size dominates and the slower first launch is acceptable.
 ### Full WinForms performance smoke
 
 Three controlled MP3 trials with an external WASAPI PID observer on an interim self-contained FFmpeg build: median visible window **348 ms**, launch-to-audio **1,764 ms**, Play-to-audio **1,437 ms**, CPU **3.42% of one logical core**, working set **69.68 MiB**, private memory **21.92 MiB** including the decoder. All three rendered and closed cleanly. The production WinForms baseline writes directly to the active Windows profile; the runner refused to launch it because existing settings were present. There was no disposable Windows login or VM, so there is no matched LibVLC runtime result. See the [benchmark protocol and raw trial summaries](experiments/minimal-ffmpeg-benchmark/README.md).
@@ -58,4 +64,27 @@ Maintenance differs: FFmpeg reduces native binary scope and ships as a replaceab
 
 ## Release decision
 
-**Keep LibVLC in production.** This is a working candidate, not an approved replacement. Require a clean Windows 10/11 test without VLC or .NET installed, an eight-hour rendered soak with process-tree memory/CPU, real network interruption and recovery, representative user streams, and an audio quality / volume comparison. Dedicated fixtures should also establish separate explicit MMST/MMSH and ICY behavior and characterize the TLS redirect policy before replacing a mature engine. The local host already has VLC 3.0.24 and .NET; there is no clean test image in this session. No production source, Android application, merge, or release deployment is part of this experiment.
+**Keep LibVLC in production.** This is a working candidate, not an approved replacement.
+
+### Completed qualification
+
+- **8/8 exact presets** rendered with nonzero WASAPI peaks attributed to the WinForms PID on the extracted portable ZIP (Folder layout).
+- **100 blocked switch/stop cycles** on a local fixture: all 200 decoders launched, reaped, and OS-exited; no overlapping decoder processes; max Stop **85 ms**.
+- **100 rendered-to-rendered transitions** on a controlled localhost MP3/AAC pair: each new decoder re-rendered with advancing position and nonzero meter peaks; each prior decoder confirmed OS-exited before the next launch; median switch confirmation ~358 ms. Live preset sequence (Iran International → Radio Farda → Radio Navahang) also rendered cleanly; app exit code 0, zero surviving PIDs.
+- **Local connection loss and recovery**: server closed the active stream, rejected reconnects with HTTP 503, then restored; PID-attributed audio returned **2,184 ms** after restoration without clicking Play again.
+- **Invalid `file:` input** did not launch the decoder; UI reported invalid URL.
+- **Footprint**: Folder ZIP **80,107,655 bytes** (~40.5% smaller than the LibVLC baseline ZIP of 134,620,930 bytes). SingleFileCompressed ZIP **74,265,368 bytes** available via `-Layout SingleFileCompressed` with slower startup (~400 ms vs ~241 ms repeats) and first-launch bundle extraction (~8 MB).
+
+### Gates still open (do not claim as passed)
+
+- **Eight-hour rendered soak** with process-tree CPU/memory: not run; requires an uninterrupted, awake Windows audio session. A shorter `--soak-seconds` smoke is available via `test_winforms.py --soak-seconds`.
+- **Clean Windows 10/11 without VLC or .NET**: no clean VM or disposable login available in this session. See `experiments/minimal-ffmpeg-qualification/CLEAN_MACHINE.md` for the runbook.
+- **Real NIC disconnection / network switching**: host has one physical Ethernet adapter; disconnecting it would sever this session. Local HTTP loss/restore was tested, but not physical network handover.
+- **100 live preset transitions** (not just the controlled pair): covered 3 live presets in sequence; full 8-station × 100 not completed.
+- **Audio quality and volume behavior**: perceptual comparison and WinForms volume verification not completed.
+- **Clean-machine playback**: not performed on a machine without installed .NET/VLC.
+- **Perceptual audio quality, ICY title display, installed disk allocation, single-file playback timing**: not established.
+
+### Prerequisites before replacing LibVLC
+
+Clean Windows 10/11 playback without VLC or .NET installed, eight-hour rendered soak with process-tree telemetry, real network interruption and recovery, representative user-added stations, audio quality/volume comparison, separate explicit MMST/MMSH and ICY behavior, and TLS redirect policy characterization. No production source, Android application, merge, or release deployment is part of this experiment.

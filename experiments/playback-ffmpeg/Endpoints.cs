@@ -60,6 +60,7 @@ internal static class Endpoints
         if (scheme is "http" or "https")
         {
             args.AddRange(["-max_redirects", iran ? "0" : "3"]);
+            // Plain HTTP rejects this unused native option; upgrades rely on the pinned Schannel build's verify-on default.
             if (scheme == "https") args.AddRange(["-tls_verify", "1"]);
         }
         args.AddRange(["-i", source, "-map", "0:a:0", "-vn", "-sn", "-dn", "-ar", "48000", "-ac", "2",

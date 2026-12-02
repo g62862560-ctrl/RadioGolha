@@ -2,6 +2,32 @@ using System.Text.Json;
 
 // External loopback fixture runs in the Python parent. This uses exactly the WinForms link boundary.
 var exe = Environment.GetEnvironmentVariable("RG_FFMPEG")!;
+if (args is ["decode", var source])
+{
+    // Silent transport checks use production validation, arguments and process creation, not WASAPI.
+    try { source = Endpoints.Validate(source); }
+    catch (ArgumentException)
+    {
+        Console.WriteLine("invalid");
+        return;
+    }
+    using var decoder = DecoderProcess.Start(exe, Endpoints.DecoderArguments(source, CancellationToken.None));
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+    using var stopDecoder = deadline.Token.Register(decoder.RequestStop);
+    var drain = decoder.Errors.CopyToAsync(Stream.Null);
+    var pcm = new byte[19200];
+    int count = 0;
+    while (count < pcm.Length)
+    {
+        int read = decoder.Pcm.Read(pcm, count, pcm.Length - count);
+        if (read == 0) break;
+        count += read;
+    }
+    decoder.StopAndReap();
+    await drain.WaitAsync(TimeSpan.FromSeconds(3));
+    Console.WriteLine(count == pcm.Length && pcm.Any(value => value != 0) ? "pcm" : $"no-pcm count={count}");
+    return;
+}
 var url = args[0];
 using var log = new StringWriter();
 Events.Writer = log;

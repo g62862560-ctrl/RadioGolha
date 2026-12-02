@@ -75,12 +75,11 @@ internal sealed class DecoderProcess : IDisposable
                 Check(UpdateProcThreadAttribute(attributes, 0, 0x20002, handles, (nuint)(3 * IntPtr.Size), IntPtr.Zero, IntPtr.Zero));
                 Check(UpdateProcThreadAttribute(attributes, 0, 0x2000d, handles + 3 * IntPtr.Size, (nuint)IntPtr.Size, IntPtr.Zero, IntPtr.Zero));
                 var command = new StringBuilder(string.Join(' ', arguments.Prepend(exe).Select(Quote)));
-                // Keep direct connections without changing the engine host's environment.
+                // Keep direct connections and prevent FFmpeg reports from logging full URLs to disk.
                 var environment = Environment.GetEnvironmentVariables();
+                string[] excluded = ["http_proxy", "https_proxy", "all_proxy", "FFREPORT"];
                 foreach (var key in environment.Keys.Cast<string>().ToArray())
-                    if (key.Equals("http_proxy", StringComparison.OrdinalIgnoreCase) ||
-                        key.Equals("https_proxy", StringComparison.OrdinalIgnoreCase) ||
-                        key.Equals("all_proxy", StringComparison.OrdinalIgnoreCase)) environment.Remove(key);
+                    if (excluded.Contains(key, StringComparer.OrdinalIgnoreCase)) environment.Remove(key);
                 var block = Encoding.Unicode.GetBytes(string.Join('\0', environment.Keys.Cast<string>()
                     .OrderBy(key => key, StringComparer.OrdinalIgnoreCase).Select(key => $"{key}={environment[key]}")) + "\0\0");
                 Check(CreateProcess(exe, command, IntPtr.Zero, IntPtr.Zero, true, 0x08080400,

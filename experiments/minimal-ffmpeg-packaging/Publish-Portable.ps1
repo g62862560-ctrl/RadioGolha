@@ -2,7 +2,9 @@
 [CmdletBinding()]
 param(
     [string]$FfmpegExe,
-    [string]$SourceArchive
+    [string]$SourceArchive,
+    [ValidateSet('Folder', 'SingleFile', 'SingleFileCompressed')]
+    [string]$Layout = 'Folder'
 )
 $ErrorActionPreference = 'Stop'
 $root = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Temp\opencode'
@@ -23,17 +25,28 @@ $recipe = switch ($exeHash) {
 }
 
 $work = Join-Path $root "radiogolha-ffmpeg-portable-$([guid]::NewGuid().ToString('N'))"
+$singleFile = $Layout -ne 'Folder'
+$compressed = $Layout -eq 'SingleFileCompressed'
 $name = 'RadioGolha.Ffmpeg-win-x64'
+if ($singleFile) { $name += "-$($Layout.ToLowerInvariant())" }
 $folder = Join-Path $work $name
 $zip = "$folder.zip"
 New-Item -ItemType Directory -Path $folder | Out-Null
 Write-Host "Portable working directory: $work"
 $dotnet = (Get-Command dotnet.exe).Source
 & $dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path "$work\build" `
-    -p:PublishSingleFile=false -p:PublishTrimmed=false -p:DebugType=None -o $folder | Out-Host
+    "-p:PublishSingleFile=$singleFile" "-p:IncludeNativeLibrariesForSelfExtract=$singleFile" `
+    "-p:EnableCompressionInSingleFile=$compressed" -p:PublishTrimmed=false -p:DebugType=None -o $folder | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
-foreach ($file in 'RadioGolha.Ffmpeg.WinForms.exe', 'coreclr.dll', 'System.Windows.Forms.dll') {
-    if (!(Test-Path -LiteralPath "$folder\$file" -PathType Leaf)) { throw "Missing publish output: $file" }
+$appExe = 'RadioGolha.Ffmpeg.WinForms.exe'
+if (!(Test-Path -LiteralPath "$folder\$appExe" -PathType Leaf)) { throw "Missing publish output: $appExe" }
+if ($singleFile) {
+    $loose = @(Get-ChildItem -LiteralPath $folder -File -Recurse -Force | Where-Object Name -ne $appExe)
+    if ($loose.Count) { throw "Unexpected loose single-file publish output: $($loose.Name -join ', ')" }
+} else {
+    foreach ($file in 'coreclr.dll', 'System.Windows.Forms.dll') {
+        if (!(Test-Path -LiteralPath "$folder\$file" -PathType Leaf)) { throw "Missing publish output: $file" }
+    }
 }
 if (Test-Path -LiteralPath "$folder\ffmpeg.exe") { throw 'Unexpected FFmpeg in project publish output.' }
 $appBytes = (Get-ChildItem -LiteralPath $folder -File -Recurse -Force | Measure-Object Length -Sum).Sum
@@ -57,6 +70,20 @@ foreach ($file in 'LICENSE.txt','ThirdPartyNotices.txt') {
 @("FFmpeg executable SHA-256: $exeHash", "FFmpeg source SHA-256: $sourceHash", "FFmpeg recipe: $recipe", '', $ffmpegVersion) |
     Set-Content -LiteralPath "$notices\FFmpeg-BUILD.txt"
 
+# Preserve the source tree layout used by the WinForms project, without bin/obj or local profiles.
+$appSource = Join-Path $folder 'Source'
+$repo = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..").Path
+$sourceFiles = @(
+    Get-ChildItem -LiteralPath (Split-Path $project) -File | Where-Object Extension -in '.cs', '.csproj'
+    Get-ChildItem -LiteralPath "$repo\experiments\playback-ffmpeg" -Filter '*.cs' -File | Where-Object Name -ne 'Program.cs'
+    Get-Item -LiteralPath @('RadioStation.cs', 'StationDialog.cs', 'TextProgressBar.cs', 'radios.json').ForEach({ "$repo\src\RadioGolha\$_" })
+)
+foreach ($file in $sourceFiles) {
+    $destination = Join-Path $appSource ([IO.Path]::GetRelativePath($repo, $file.FullName))
+    New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+    Copy-Item -LiteralPath $file.FullName -Destination $destination
+}
+
 [IO.Compression.ZipFile]::CreateFromDirectory($folder, $zip, [IO.Compression.CompressionLevel]::Optimal, $true)
 $files = @(Get-ChildItem -LiteralPath $folder -File -Recurse -Force)
 $folderBytes = ($files | Measure-Object Length -Sum).Sum
@@ -66,9 +93,16 @@ try {
         $entryName = "$name/$([IO.Path]::GetRelativePath($folder, $file.FullName).Replace('\', '/'))"
         $entry = $archive.GetEntry($entryName)
         if (!$entry -or $entry.Length -ne $file.Length) { throw "Missing or wrong-sized ZIP entry: $entryName" }
+        $stream = $entry.Open()
+        try {
+            if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+                throw "ZIP entry hash mismatch: $entryName"
+            }
+        } finally { $stream.Dispose() }
     }
 } finally { $archive.Dispose() }
 [pscustomobject]@{
+    Layout = $Layout
     Folder = $folder
     Zip = $zip
     AppPublishBytes = $appBytes

@@ -84,9 +84,9 @@ def enumerate_windows(parent=None):
     return result
 
 
-def send(hwnd, msg, argument=0):
+def send(hwnd, msg, argument=0, *, wparam=0):
     result = c.c_size_t()
-    if not USER.SendMessageTimeoutW(hwnd, msg, 0, argument, 2, 1000, c.byref(result)):
+    if not USER.SendMessageTimeoutW(hwnd, msg, wparam, argument, 2, 1000, c.byref(result)):
         raise TimeoutError(f'WinForms did not handle message {msg:#x} within one second')
 
 
