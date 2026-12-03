@@ -1,0 +1,183 @@
+{
+  "utc": "2026-12-02T18:29:42.174870+00:00",
+  "system": "Windows-10-10.0.19045-SP0",
+  "logical_cpus": 8,
+  "tone_seconds": 45,
+  "tone_sha256": "e5974aa49577652c257563bbb463a55c7caec36d9d65a125fc906f872634325a",
+  "settings": {
+    "trials": 3,
+    "timeout": 12,
+    "steady_seconds": 5,
+    "peak_threshold": 0.0001
+  },
+  "app_files": {
+    "ffmpeg": {
+      "path": "C:\\Users\\asus\\AppData\\Local\\Temp\\opencode\\radiogolha-ffmpeg-portable-e39280c8fe0a4fb6a52493c8f8426a79\\RadioGolha.Ffmpeg-win-x64\\RadioGolha.Ffmpeg.WinForms.exe",
+      "sha256": "5eb4db6f9e2391bd1da21502c6a72dade5375b386d3286ee8bbe29cbfa94920b"
+    },
+    "decoder": {
+      "path": "C:\\Users\\asus\\AppData\\Local\\Temp\\opencode\\radiogolha-ffmpeg-portable-e39280c8fe0a4fb6a52493c8f8426a79\\RadioGolha.Ffmpeg-win-x64\\ffmpeg.exe",
+      "sha256": "17c700e82fd54302ce5e2f496377c0a7eb42ca38186a16f9c6b792b060ba39b5"
+    },
+    "meter": {
+      "path": "D:\\ProjectS\\RadioGolha\\experiments\\playback-benchmark\\bin\\Release\\net8.0-windows\\Bench.exe",
+      "sha256": "f7ade9599187318aff0c6bd4fdfa4ec73a249df57c797eaba7e5ffc4efdcfc78"
+    }
+  },
+  "libvlc_skipped": "Unmodified production uses shared user files; requires a disposable Windows profile",
+  "trials": [
+    {
+      "engine": "ffmpeg",
+      "pid": 14680,
+      "launch_ns": 3393103204300,
+      "window_ns": 3393857434500,
+      "launch_to_window_ms": 754.23,
+      "play_click_ns": 3393860079900,
+      "first_peak_ns": 3395463373400,
+      "first_peak": 0.006738,
+      "launch_to_audio_ms": 2360.17,
+      "play_to_audio_ms": 1603.29,
+      "decoder_pids": [
+        15900
+      ],
+      "steady_peak_samples": 146,
+      "steady_nonzero_samples": 146,
+      "per_pid": {
+        "14680": {
+          "samples": 18,
+          "sample_ms": 4568.0,
+          "cpu_pct_one_logical_core": 3.421,
+          "median_working_set_bytes": 65239040.0,
+          "median_private_bytes": 18485248.0
+        },
+        "15900": {
+          "samples": 18,
+          "sample_ms": 4567.77,
+          "cpu_pct_one_logical_core": 0.0,
+          "median_working_set_bytes": 10391552.0,
+          "median_private_bytes": 4497408.0
+        }
+      },
+      "aggregate": {
+        "cpu_pct_one_logical_core": 3.421,
+        "median_working_set_bytes": 75630592.0,
+        "median_private_bytes": 22982656.0
+      },
+      "forced_exit": false,
+      "exit_code": 0,
+      "repetition": 1
+    },
+    {
+      "engine": "ffmpeg",
+      "pid": 14428,
+      "launch_ns": 3403888812400,
+      "window_ns": 3404213551800,
+      "launch_to_window_ms": 324.74,
+      "play_click_ns": 3404215768400,
+      "first_peak_ns": 3405652371200,
+      "first_peak": 0.006738,
+      "launch_to_audio_ms": 1763.56,
+      "play_to_audio_ms": 1436.6,
+      "decoder_pids": [
+        15816
+      ],
+      "steady_peak_samples": 149,
+      "steady_nonzero_samples": 149,
+      "per_pid": {
+        "15816": {
+          "samples": 18,
+          "sample_ms": 4536.17,
+          "cpu_pct_one_logical_core": 0.0,
+          "median_working_set_bytes": 8265728.0,
+          "median_private_bytes": 4567040.0
+        },
+        "14428": {
+          "samples": 18,
+          "sample_ms": 4535.04,
+          "cpu_pct_one_logical_core": 1.034,
+          "median_working_set_bytes": 64798720.0,
+          "median_private_bytes": 18563072.0
+        }
+      },
+      "aggregate": {
+        "cpu_pct_one_logical_core": 1.034,
+        "median_working_set_bytes": 73064448.0,
+        "median_private_bytes": 23130112.0
+      },
+      "forced_exit": false,
+      "exit_code": 0,
+      "repetition": 2
+    },
+    {
+      "engine": "ffmpeg",
+      "pid": 16272,
+      "launch_ns": 3414179332700,
+      "window_ns": 3414527121400,
+      "launch_to_window_ms": 347.79,
+      "play_click_ns": 3414528705000,
+      "first_peak_ns": 3415929939500,
+      "first_peak": 0.006738,
+      "launch_to_audio_ms": 1750.61,
+      "play_to_audio_ms": 1401.23,
+      "decoder_pids": [
+        9880
+      ],
+      "steady_peak_samples": 148,
+      "steady_nonzero_samples": 148,
+      "per_pid": {
+        "9880": {
+          "samples": 18,
+          "sample_ms": 4573.72,
+          "cpu_pct_one_logical_core": 0.0,
+          "median_working_set_bytes": 8208384.0,
+          "median_private_bytes": 4509696.0
+        },
+        "16272": {
+          "samples": 18,
+          "sample_ms": 4563.14,
+          "cpu_pct_one_logical_core": 3.767,
+          "median_working_set_bytes": 64724992.0,
+          "median_private_bytes": 18411520.0
+        }
+      },
+      "aggregate": {
+        "cpu_pct_one_logical_core": 3.767,
+        "median_working_set_bytes": 72933376.0,
+        "median_private_bytes": 22921216.0
+      },
+      "forced_exit": false,
+      "exit_code": 0,
+      "repetition": 3
+    }
+  ],
+  "fixture_url": "http://127.0.0.1:60910/controlled.mp3",
+  "http_requests": [
+    {
+      "path": "/controlled.mp3",
+      "status": 200,
+      "range": "bytes=0-",
+      "user_agent": "Lavf/63.16.100",
+      "started_ns": 3394167455600,
+      "body_bytes": 120320,
+      "ended_ns": 3401578200300
+    },
+    {
+      "path": "/controlled.mp3",
+      "status": 200,
+      "range": "bytes=0-",
+      "user_agent": "Lavf/63.16.100",
+      "started_ns": 3404325479400,
+      "body_bytes": 121344,
+      "ended_ns": 3411802362400
+    },
+    {
+      "path": "/controlled.mp3",
+      "status": 200,
+      "range": "bytes=0-",
+      "user_agent": "Lavf/63.16.100",
+      "started_ns": 3414629779400,
+      "body_bytes": 120320,
+      "ended_ns": 3422039947400
+    }
+  ]
+}

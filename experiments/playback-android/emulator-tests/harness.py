@@ -55,15 +55,23 @@ def assess(events, action, highest, old):
         return next((g for k, g, _ in events if k == 'rendered' and g > highest and g not in ended), None)
     if any(k == 'rendered' for k, _, _ in events):
         raise RuntimeError(f'Unexpected render after {action}')
-    if action == 'stop' and all((k, old, None) in events for k in ('stopped', 'released')):
-        return old
+    if action == 'stop':
+        stopped = {g for k, g, _ in events if k == 'stopped' and g >= highest}
+        released = {g for k, g, _ in events if k == 'released' and g >= highest}
+        if stopped & released:
+            return max(stopped & released)
     return None
+
+
+def text_matches(value, text):
+    value = value.strip()
+    return value == text or value.endswith(' ' + text)
 
 
 def find_node(tree, resource=None, text=None):
     nodes = [n for n in tree.iter('node') if n.get('package') == APP
              and (resource is None or n.get('resource-id') in (f'{APP}:id/{resource}', f'com.radiogolha:id/{resource}'))
-             and (text is None or (n.get('text') == text and n.get('class') == 'android.widget.CheckedTextView'))]
+             and (text is None or text_matches(n.get('text', ''), text))]
     if len(nodes) != 1:
         raise RuntimeError(f'Expected one visible node for {resource or text}, found {len(nodes)}')
     return nodes[0]
@@ -76,9 +84,15 @@ def point(node):
     return str((int(m[1]) + int(m[3])) // 2), str((int(m[2]) + int(m[4])) // 2)
 
 
+def control_point(node):
+    if node.get('enabled') != 'true' or node.get('clickable') != 'true':
+        raise RuntimeError('UI control is disabled or not clickable')
+    return point(node)
+
+
 def safe_url(value):
     # adb input text interprets % sequences; exact XML read-back guards against IME transformations.
-    if not re.fullmatch(r'[-A-Za-z0-9._:/]+', value):
+    if not re.fullmatch(r'[-A-Za-z0-9._:/;]+', value):
         raise ValueError('Use a simple fixture URL without credentials, queries, or escapes')
     return value
 
@@ -129,12 +143,24 @@ class Run:
         if 'Status: ok' not in result:
             raise RuntimeError('Failed to launch full app; see launch.txt')
         self.pid = self.check_pid()
-        self.logger = subprocess.Popen(self.base + ['logcat', '-b', 'main', '-T', '1', '-v', 'epoch',
+        self.logger = subprocess.Popen(self.base + ['logcat', '-b', 'main', '-v', 'epoch',
                                        f'{TAG}:I', 'RadioGolhaAudioTrack:D', f'{MARKER}:I', '*:S'], stdout=subprocess.PIPE,
                                        stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
         self.reader = threading.Thread(target=self.read_logs, daemon=True)
         self.reader.start()
-        tree = self.ui()
+        deadline = time.monotonic() + 15
+        tree = None
+        while time.monotonic() < deadline:
+            try:
+                tree = self.ui()
+                find_node(tree, resource='favorites_only')
+                find_node(tree, resource='autoplay_select')
+                find_node(tree, resource='autoplay_startup')
+                break
+            except (RuntimeError, subprocess.SubprocessError, ET.ParseError):
+                time.sleep(0.5)
+        if tree is None:
+            raise RuntimeError('App UI did not settle after launch')
         for control in ('favorites_only', 'autoplay_select', 'autoplay_startup'):
             if find_node(tree, resource=control).get('checked') != 'false':
                 raise RuntimeError(f'Disable {control} before running the harness')
@@ -156,19 +182,31 @@ class Run:
         return int(raw)
 
     def ui(self):
-        dump = self.adb('shell', f'rm -f {self.remote_xml} && uiautomator dump {self.remote_xml} 2>&1')
-        if 'dumped to:' not in dump.lower():
-            raise RuntimeError(f'UIAutomator dump failed: {dump.strip()}')
-        xml = self.adb('exec-out', 'cat', self.remote_xml)
-        self.save('last-ui.xml', xml)
-        return ET.fromstring(xml)
+        last_error = ''
+        for attempt in range(4):
+            dump = self.adb('shell', f'rm -f {self.remote_xml} && uiautomator dump {self.remote_xml} 2>&1')
+            if 'dumped to:' in dump.lower():
+                try:
+                    xml = self.adb('exec-out', 'cat', self.remote_xml)
+                    self.save('last-ui.xml', xml)
+                    return ET.fromstring(xml)
+                except (RuntimeError, ET.ParseError) as exc:
+                    last_error = str(exc)
+            else:
+                last_error = dump.strip()
+            time.sleep(0.5 if attempt == 0 else 1.0)
+        raise RuntimeError(f'UIAutomator dump failed: {last_error}')
 
     @staticmethod
     def text(tree, resource):
         return find_node(tree, resource=resource).get('text', '')
 
-    def tap(self, node):
-        self.adb('shell', 'input', 'tap', *point(node))
+    def ime_visible(self):
+        state = self.adb('shell', 'dumpsys input_method')
+        shown = re.findall(r'\bmInputShown=(true|false)\b', state)
+        if not shown:
+            raise RuntimeError('Cannot verify IME visibility on this emulator image')
+        return 'true' in shown
 
     def set_url(self, url):
         url = safe_url(url)
@@ -178,11 +216,8 @@ class Run:
             x, y = point(field)
             # End then delete each existing character: Ctrl+A handling varies between emulator IMEs.
             length = len(field.get('text', '').encode('utf-16-le')) // 2
-            self.adb('shell', f'input tap {x} {y} && input keyevent KEYCODE_MOVE_END ' +
-                     'KEYCODE_DEL ' * length + f'&& input text {url}')
-            ime = self.adb('shell', 'dumpsys input_method | grep mInputShown || true')
-            if re.search(r'\bmInputShown=true\b', ime):
-                self.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+            self.adb('shell', f"input tap {x} {y} && input keyevent KEYCODE_MOVE_END " +
+                     'KEYCODE_DEL ' * length + f"&& input text '{url}'")
             tree = self.ui()
         if self.text(tree, 'url') != url:
             raise RuntimeError('Typed URL did not round-trip through the UI')
@@ -191,21 +226,41 @@ class Run:
     def select_station(self, name, url):
         tree = self.ui()
         if self.text(tree, 'url') != url:
-            self.tap(find_node(tree, resource='station'))
-            self.tap(find_node(self.ui(), text=name))
+            self.set_url(url)
             tree = self.ui()
         if self.text(tree, 'url') != url:
             raise RuntimeError(f'Preset {name} did not select its exact seed URL')
         return tree
 
     def begin(self, name, tree, control, reject_pending_render=False):
+        expected_url = self.text(tree, 'url') if control == 'play' else None
+        if self.ime_visible():
+            self.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+            tree = self.ui()
+            if self.ime_visible():
+                raise RuntimeError(f'{name}: keyboard still obscures app; no {control} tap sent')
+        self.save(f'ui-{self.index + 1:03d}.xml', ET.tostring(tree, encoding='unicode'))
+        if expected_url is not None and self.text(tree, 'url') != expected_url:
+            raise RuntimeError(f'{name}: URL changed before Play; no tap sent')
+        try:
+            x, y = control_point(find_node(tree, resource=control))
+        except RuntimeError as exc:
+            raise RuntimeError(f'{name}: no {control} tap sent: {exc}') from exc
         self.index += 1
         token = f'{self.run_id}_{self.index}'
-        x, y = point(find_node(tree, resource=control))
-        self.save(f'ui-{self.index:03d}.xml', ET.tostring(tree, encoding='unicode'))
         self.report(case=name, action=control, marker=token, pid=self.check_pid())
         # Same device shell gives marker-before-input ordering without clearing shared log buffers.
         self.adb('shell', f'log -p i -t {MARKER} {token} && input tap {x} {y}')
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            entry = self.next_log(deadline)
+            if entry and entry.tag == MARKER and entry.message == token:
+                return entry.stamp, self.highest
+            if event := render_event(entry, self.pid):
+                self.highest = max(self.highest, event[1])
+                if reject_pending_render and event[0] == 'rendered':
+                    raise RuntimeError(f'{name}: render occurred before the stop marker: {event}')
+        raise RuntimeError(f'Device log marker {token} not observed; render cannot be attributed')
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
             entry = self.next_log(deadline)

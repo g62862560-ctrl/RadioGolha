@@ -40,13 +40,8 @@ try {
         ($badging -cmatch '^native-code:').Trim() -cne "native-code: '$Abi'") {
         throw 'Unexpected application ID or ABI in the APK.'
     }
-    $inspection = python "$PSScriptRoot/inspect-android-artifact.py" $signed
+    python "$PSScriptRoot/inspect-android-artifact.py" $signed --verify-abi $Abi --station-seed "$PSScriptRoot/../../src/RadioGolha/radios.json"
     Check-LastExit 'ELF and payload inspection'
-    $inspection | Write-Output
-    $entries = @($inspection -cmatch '^  lib/')
-    if ($entries.Count -ne 1 -or $entries[0] -cnotmatch "^  lib/$Abi/libnative_decoder\.so: raw=([\d,]+) ZIP=\1 LOAD=16384 offset mod 16K=0$") {
-        throw 'Expected only the uncompressed, 16 KB-aligned decoder library.'
-    }
     New-Item -ItemType Directory (Split-Path -Parent $Output) -Force | Out-Null
     Copy-Item $signed $Output -Force
     [pscustomobject]@{ Path = $Output; Bytes = (Get-Item $Output).Length; SHA256 = (Get-FileHash $Output).Hash.ToLowerInvariant() }

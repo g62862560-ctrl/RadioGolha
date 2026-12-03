@@ -31,10 +31,27 @@ static void check_resample(int rate, int samples, int expected)
     clear_stream(&d);
 }
 
+static void check_timeout_classification(void)
+{
+    Decoder d = {0};
+    atomic_init(&d.cancelled, 0);
+    d.deadline = av_gettime_relative() + INT64_C(60000000);
+    assert(timed_out(&d, 0) == 0);
+    assert(timed_out(&d, AVERROR(ETIMEDOUT)) == 1);
+
+    d.deadline = av_gettime_relative() - 1;
+    assert(timed_out(&d, 0) == 1);
+
+    atomic_store(&d.cancelled, 1);
+    assert(timed_out(&d, AVERROR(ETIMEDOUT)) == 0);
+    assert(timed_out(&d, 0) == 0);
+}
+
 int main(void)
 {
     check_resample(16000, 5632, 50688); // Observed Radio Golha WMA frame.
     check_resample(8000, 8192, 147456); // Maximum accepted upsampling ratio and frame size.
     check_resample(48000, 1024, 3072);
+    check_timeout_classification();
     return 0;
 }

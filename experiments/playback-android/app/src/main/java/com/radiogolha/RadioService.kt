@@ -18,6 +18,7 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
@@ -37,31 +38,39 @@ class RadioService : Service() {
         @Volatile var worker: PlaybackWorker? = null
         @Volatile var cancelled = false
         @Volatile var frames = 0L
-        fun cancel() { cancelled = true; worker?.cancel() }
+        var reportedFrames = 0L
+        val preflight = StreamEndpoints.Preflight()
+        fun cancel() { cancelled = true; preflight.cancel(); worker?.cancel() }
     }
 
     private val binder = LocalBinder()
     private val main = Handler(Looper.getMainLooper())
-    private val executor = Executors.newSingleThreadExecutor()
     private lateinit var audio: AudioManager
     private lateinit var session: MediaSession
     private lateinit var wake: PowerManager.WakeLock
     private lateinit var connectivity: ConnectivityManager
     private var networkRegistered = false
     private var defaultNetwork: Network? = null
+    private var waitingForNetwork = false
     private var focusRequest: AudioFocusRequest? = null
     private var requestedFocus = false
     private var hasFocus = false
+    private var resumeOnFocusGain = false
     private var foreground = false
     private var paused = false
     private var active: Attempt? = null
     private var endpoints = emptyList<String>()
     private var next = 0
-    private var retry = 0
+    private val retry = PlaybackRetry()
     private var completedFrames = 0L
     private var state = PlaybackState.STATE_NONE
     private var status = "Ready"
     private var destroyed = false
+    private var lastNotifiedState = -1
+    private var lastNotifiedStatus = ""
+    private var lastNotifiedTitle = ""
+    private var snapshotSecond = -1L
+    private var snapshotCache: Snapshot? = null
     @Volatile private var gain = .8f
     @Volatile private var duck = 1f
     var stationName = ""
@@ -69,24 +78,72 @@ class RadioService : Service() {
     val isActive get() = endpoints.isNotEmpty()
 
     private val reconnect = Runnable { startAttempt() }
+    private val pauseTimeout = Runnable {
+        if (isActive && paused && !destroyed) finishPlayback("Stopped", PlaybackState.STATE_STOPPED)
+    }
+    private var noisyRegistered = false
+    private val noisy = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (isActive && !paused) pause()
+        }
+    }
     private val networkMonitor = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
+            val caps = connectivity.getNetworkCapabilities(network) ?: return
+            onNetworkCapabilities(network, caps)
+        }
+
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            onNetworkCapabilities(network, networkCapabilities)
+        }
+
+        override fun onLost(network: Network) {
             main.post {
-                if (!networkRegistered || destroyed || !isActive || defaultNetwork == network) return@post
+                if (!networkRegistered || destroyed || !isActive) return@post
+                if (defaultNetwork == network) {
+                    defaultNetwork = null
+                    if (!hasValidatedNetwork()) {
+                        waitingForNetwork = true
+                        main.removeCallbacks(reconnect)
+                        if (active == null && !paused && hasFocus) {
+                            update(PlaybackState.STATE_BUFFERING, "Waiting for network")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun onNetworkCapabilities(network: Network, caps: NetworkCapabilities) {
+        val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        main.post {
+            if (!networkRegistered || destroyed || !isActive || !validated) return@post
+            if (waitingForNetwork) {
+                waitingForNetwork = false
                 defaultNetwork = network
-                retry = 0
+                main.removeCallbacks(reconnect)
+                if (active == null && !paused && hasFocus) startAttempt()
+            } else if (defaultNetwork != network) {
+                defaultNetwork = network
                 main.removeCallbacks(reconnect)
                 active?.let {
                     if (!it.cancelled) completedFrames += it.frames
                     it.cancel()
                 }
-                startAttempt()
+                retry.reset()
+                if (active == null && !paused && hasFocus) startAttempt()
             }
         }
     }
-    private val noisy = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) { if (isActive) stop() }
+
+    private fun hasValidatedNetwork(): Boolean {
+        val net = connectivity.activeNetwork ?: return false
+        val caps = connectivity.getNetworkCapabilities(net) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
+
     private var focusEpoch = 0L
     private var focusListener: AudioManager.OnAudioFocusChangeListener? = null
 
@@ -97,14 +154,21 @@ class RadioService : Service() {
                 AudioManager.AUDIOFOCUS_GAIN -> {
                     duck = 1f
                     hasFocus = true
-                    if (!paused) startAttempt()
+                    if (!paused && resumeOnFocusGain) {
+                        resumeOnFocusGain = false
+                        startAttempt()
+                    }
                 }
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> duck = .2f
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                     hasFocus = false
-                    suspendPlayback("Audio interrupted")
+                    resumeOnFocusGain = !paused
+                    suspendPlayback("Buffering")
                 }
-                AudioManager.AUDIOFOCUS_LOSS -> finishPlayback("Audio focus lost", PlaybackState.STATE_STOPPED)
+                AudioManager.AUDIOFOCUS_LOSS -> {
+                    resumeOnFocusGain = false
+                    finishPlayback("Stopped", PlaybackState.STATE_STOPPED)
+                }
             }
         }
     }
@@ -114,8 +178,6 @@ class RadioService : Service() {
         audio = getSystemService(AudioManager::class.java)
         connectivity = getSystemService(ConnectivityManager::class.java)
         wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:playback")
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), RECEIVER_NOT_EXPORTED)
-        else @Suppress("DEPRECATION") registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         session = MediaSession(this, "RadioGolha").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() = resume()
@@ -138,6 +200,8 @@ class RadioService : Service() {
             STOP -> stop()
             PAUSE -> pause()
             PLAY -> resume()
+            PREV -> selectPreset(-1)
+            NEXT -> selectPreset(1)
         }
         if (!isActive) stopSelf(startId)
         return START_NOT_STICKY
@@ -145,27 +209,33 @@ class RadioService : Service() {
 
     fun play(url: String, name: String, volume: Int) {
         val candidates = try { StreamEndpoints.attempts(url) } catch (e: IllegalArgumentException) {
-            finishPlayback(e.message ?: "Invalid stream address", PlaybackState.STATE_ERROR)
+            finishPlayback("Playback failed", PlaybackState.STATE_ERROR)
             return
         }
         main.removeCallbacks(reconnect)
+        main.removeCallbacks(pauseTimeout)
         active?.cancel()
         endpoints = candidates
         completedFrames = 0
         next = 0
-        retry = 0
+        retry.reset()
         paused = false
+        waitingForNetwork = false
+        resumeOnFocusGain = false
         stationName = if (name == url) "Custom station" else name
         setVolume(volume)
         session.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, stationName).build())
         session.isActive = true
-        update(PlaybackState.STATE_BUFFERING, "Connecting…")
+        update(PlaybackState.STATE_BUFFERING, "Connecting")
         try {
             if (!foreground) {
                 startService(Intent(this, RadioService::class.java))
                 if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
                 else startForeground(NOTIFICATION, notification())
                 foreground = true
+                lastNotifiedState = state
+                lastNotifiedStatus = status
+                lastNotifiedTitle = stationName
             }
             if (!networkRegistered) {
                 defaultNetwork = connectivity.activeNetwork
@@ -174,16 +244,18 @@ class RadioService : Service() {
             }
             resume()
         } catch (_: IllegalStateException) {
-            finishPlayback("Open Radio Golha to start playback", PlaybackState.STATE_ERROR)
+            finishPlayback("Playback failed", PlaybackState.STATE_ERROR)
         } catch (_: SecurityException) {
-            finishPlayback("Android did not allow background playback", PlaybackState.STATE_ERROR)
+            finishPlayback("Playback failed", PlaybackState.STATE_ERROR)
         }
     }
 
     @Suppress("DEPRECATION")
     private fun resume() {
         if (!isActive || !foreground) return
+        main.removeCallbacks(pauseTimeout)
         paused = false
+        registerNoisy()
         if (!requestedFocus) {
             val focus = focusCallback(++focusEpoch)
             focusListener = focus
@@ -197,27 +269,42 @@ class RadioService : Service() {
             } else audio.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
             requestedFocus = result != AudioManager.AUDIOFOCUS_REQUEST_FAILED
             hasFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            resumeOnFocusGain = result == AudioManager.AUDIOFOCUS_REQUEST_DELAYED
             if (!requestedFocus) {
-                finishPlayback("Audio focus unavailable", PlaybackState.STATE_ERROR)
+                finishPlayback("Playback failed", PlaybackState.STATE_ERROR)
                 return
             }
         }
-        if (hasFocus) startAttempt() else update(PlaybackState.STATE_PAUSED, "Waiting for audio focus")
+        if (hasFocus) {
+            resumeOnFocusGain = false
+            startAttempt()
+        } else {
+            update(PlaybackState.STATE_PAUSED, "Buffering")
+        }
     }
 
     private fun startAttempt() {
         if (active != null || !isActive || !hasFocus || paused || destroyed) return
+        if (!hasValidatedNetwork()) {
+            waitingForNetwork = true
+            if (wake.isHeld) wake.release()
+            update(PlaybackState.STATE_BUFFERING, "Waiting for network")
+            return
+        }
+        waitingForNetwork = false
         if (!wake.isHeld) wake.acquire()
         val attempt = Attempt(generation.incrementAndGet(), endpoints[next % endpoints.size])
         next = (next + 1) % endpoints.size
         active = attempt
-        update(PlaybackState.STATE_BUFFERING, if (retry == 0) "Connecting…" else "Reconnecting…")
+        update(PlaybackState.STATE_BUFFERING, if (retry.failures == 0) "Connecting" else "Reconnecting")
+        val preflight = attempt.preflight
         executor.execute {
             var failure: String? = null
+            var terminal = false
             var trust: java.io.File? = null
             try {
                 if (!attempt.cancelled) {
-                    val source = StreamEndpoints.resolve(attempt.source) { attempt.cancelled }
+                    val source = preflight.resolve(attempt.source)
                     if (source.startsWith("https://")) trust = NativeTrust.write(this)
                     if (!attempt.cancelled) {
                         var first = true
@@ -228,13 +315,18 @@ class RadioService : Service() {
                                 first = false
                                 Log.i(TAG, "rendered generation=${attempt.id} frames=$frames")
                             }
-                            if (playing != lastPlaying) {
+                            if (playing || playing != lastPlaying) {
+                                val stateChanged = playing != lastPlaying
                                 lastPlaying = playing
                                 main.post {
                                     if (active === attempt && !attempt.cancelled) {
-                                        if (playing) retry = 0
-                                        update(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_BUFFERING,
-                                            if (playing) "Playing" else "Buffering…")
+                                        val deltaMs = (frames - attempt.reportedFrames).coerceAtLeast(0L) / 48
+                                        attempt.reportedFrames = frames
+                                        retry.onProgress(deltaMs, playing)
+                                        if (stateChanged || state == PlaybackState.STATE_BUFFERING && playing) {
+                                            update(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_BUFFERING,
+                                                if (playing) "Playing" else "Buffering")
+                                        }
                                     }
                                 }
                             }
@@ -244,41 +336,53 @@ class RadioService : Service() {
                         worker.run()
                     }
                 }
+            } catch (_: InterruptedException) {
+                // Cancellable preflight: silent.
+            } catch (_: StreamEndpoints.PermanentFailure) {
+                terminal = true
+                failure = "Playback failed"
             } catch (_: LinkageError) {
-                failure = "FFmpeg decoder is missing or incompatible with this Android device"
-            } catch (_: javax.net.ssl.SSLException) {
-                failure = "Could not verify the station’s secure connection"
+                terminal = true
+                failure = "Playback failed"
             } catch (_: IllegalArgumentException) {
-                failure = "The station sent an unsupported or unsafe redirect"
+                terminal = true
+                failure = "Playback failed"
             } catch (_: Exception) {
                 // URLs and transport exception text can contain private query parameters.
             } finally {
                 trust?.delete()
                 Log.i(TAG, "released generation=${attempt.id}")
-                main.post { onReleased(attempt, failure) }
+                main.post { onReleased(attempt, failure, terminal) }
             }
         }
     }
 
-    private fun onReleased(attempt: Attempt, failure: String?) {
+    private fun onReleased(attempt: Attempt, failure: String?, terminal: Boolean) {
         if (active !== attempt || destroyed) return
         active = null
         if (!isActive || paused || !hasFocus) return
         if (attempt.cancelled) {
             startAttempt()
-        } else if (failure != null) {
-            finishPlayback(failure, PlaybackState.STATE_ERROR)
-        } else {
-            completedFrames += attempt.frames
-            if (wake.isHeld) wake.release()
-            if (++retry > 8) {
-                finishPlayback("Stream unavailable. Check your connection or try a different station.", PlaybackState.STATE_ERROR)
-                return
-            }
-            update(PlaybackState.STATE_BUFFERING, "Stream unavailable; reconnecting…")
-            // Try the exact Golha alternate transport immediately, then back off.
-            main.postDelayed(reconnect, if (next != 0 && retry == 1) 0L else (500L shl (retry - 1)).coerceAtMost(8_000L))
+            return
         }
+        if (terminal) {
+            finishPlayback(failure ?: "Playback failed", PlaybackState.STATE_ERROR)
+            return
+        }
+        completedFrames += attempt.frames
+        if (wake.isHeld) wake.release()
+        if (!hasValidatedNetwork()) {
+            waitingForNetwork = true
+            update(PlaybackState.STATE_BUFFERING, "Waiting for network")
+            return
+        }
+        val delay = retry.onFailure(immediateFirst = next == 0)
+        if (delay == null) {
+            finishPlayback("Playback failed", PlaybackState.STATE_ERROR)
+            return
+        }
+        update(PlaybackState.STATE_BUFFERING, if (delay == 0L) "Reconnecting" else "Connection lost")
+        main.postDelayed(reconnect, delay)
     }
 
     private fun selectPreset(direction: Int) {
@@ -297,8 +401,12 @@ class RadioService : Service() {
     private fun pause() {
         if (!isActive) return
         paused = true
+        resumeOnFocusGain = false
+        unregisterNoisy()
         abandonFocus()
         suspendPlayback("Paused")
+        main.removeCallbacks(pauseTimeout)
+        main.postDelayed(pauseTimeout, PAUSE_GRACE_MS)
     }
 
     private fun suspendPlayback(message: String) {
@@ -314,6 +422,11 @@ class RadioService : Service() {
         endpoints = emptyList()
         active?.cancel()
         main.removeCallbacks(reconnect)
+        main.removeCallbacks(pauseTimeout)
+        paused = false
+        waitingForNetwork = false
+        resumeOnFocusGain = false
+        unregisterNoisy()
         abandonFocus()
         if (wake.isHeld) wake.release()
         if (networkRegistered) {
@@ -326,6 +439,19 @@ class RadioService : Service() {
         update(terminal, message)
         session.isActive = false
         stopSelf()
+    }
+
+    private fun registerNoisy() {
+        if (noisyRegistered) return
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), RECEIVER_NOT_EXPORTED)
+        else @Suppress("DEPRECATION") registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        noisyRegistered = true
+    }
+
+    private fun unregisterNoisy() {
+        if (!noisyRegistered) return
+        try { unregisterReceiver(noisy) } catch (_: IllegalArgumentException) {}
+        noisyRegistered = false
     }
 
     @Suppress("DEPRECATION")
@@ -345,28 +471,42 @@ class RadioService : Service() {
     override fun onDestroy() {
         destroyed = true
         finishPlayback("Stopped", PlaybackState.STATE_STOPPED)
-        unregisterReceiver(noisy)
+        unregisterNoisy()
         session.release()
-        executor.shutdown()
         super.onDestroy()
     }
 
     private fun listeningMs() = (completedFrames + (active?.takeUnless { it.cancelled }?.frames ?: 0L)) / 48
 
-    fun snapshot(): Snapshot = when (state) {
-        PlaybackState.STATE_PLAYING -> Snapshot(status, Tone.PLAYING, 100, false, formatTime(listeningMs()))
-        PlaybackState.STATE_BUFFERING -> Snapshot(status, Tone.NORMAL, 0, true, formatTime(listeningMs()))
-        PlaybackState.STATE_ERROR -> Snapshot(status, Tone.ERROR, 0, false, "")
-        else -> Snapshot(status, Tone.NORMAL, 0, false, "")
+    fun snapshot(): Snapshot {
+        val ms = listeningMs()
+        val second = ms / 1000
+        val cached = snapshotCache
+        if (cached != null && second == snapshotSecond) return cached
+        val computed = when (state) {
+            PlaybackState.STATE_PLAYING -> Snapshot(status, Tone.PLAYING, 100, false, formatTime(ms))
+            PlaybackState.STATE_BUFFERING -> Snapshot(status, Tone.NORMAL, 0, true, formatTime(ms))
+            PlaybackState.STATE_ERROR -> Snapshot(status, Tone.ERROR, 0, false, "")
+            else -> Snapshot(status, Tone.NORMAL, 0, false, "")
+        }
+        snapshotSecond = second
+        snapshotCache = computed
+        return computed
     }
 
     private fun update(value: Int, message: String) {
         state = value
         status = message
+        snapshotSecond = -1L
+        snapshotCache = null
         session.setPlaybackState(PlaybackState.Builder().setState(value, listeningMs(),
             if (value == PlaybackState.STATE_PLAYING) 1f else 0f).setActions(PlaybackState.ACTION_PLAY or
             PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
             PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS).build())
+        if (value == lastNotifiedState && message == lastNotifiedStatus && stationName == lastNotifiedTitle) return
+        lastNotifiedState = value
+        lastNotifiedStatus = message
+        lastNotifiedTitle = stationName
         if (foreground) getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
     }
 
@@ -379,10 +519,12 @@ class RadioService : Service() {
         return builder.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(stationName)
             .setContentText(status).setOnlyAlertOnce(true).setOngoing(!resume)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_previous, "Previous", action(3, PREV)).build())
             .addAction(Notification.Action.Builder(if (resume) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause,
                 if (resume) "Play" else "Pause", action(1, if (resume) PLAY else PAUSE)).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_next, "Next", action(4, NEXT)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop", action(2, STOP)).build())
-            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1)).build()
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2, 3)).build()
     }
 
     companion object {
@@ -392,7 +534,11 @@ class RadioService : Service() {
         private const val PLAY = "com.radiogolha.ffmpeg.PLAY"
         private const val PAUSE = "com.radiogolha.ffmpeg.PAUSE"
         private const val STOP = "com.radiogolha.ffmpeg.STOP"
+        private const val PREV = "com.radiogolha.ffmpeg.PREV"
+        private const val NEXT = "com.radiogolha.ffmpeg.NEXT"
+        private const val PAUSE_GRACE_MS = 10 * 60_000L
         private val generation = AtomicLong()
+        private val executor = Executors.newSingleThreadExecutor { Thread(it, "RadioGolhaExecutor").apply { isDaemon = true } }
 
         fun formatTime(ms: Long): String {
             val s = maxOf(0L, ms) / 1000

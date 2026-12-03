@@ -18,8 +18,8 @@
 #error HTTPS requires the audited mbedTLS backend
 #endif
 
-// JNI result codes: EOF, cancelled, bad argument/state, open failure, decode/I/O failure.
-enum { END = -1, CANCELLED = -2, INVALID = -3, OPEN_FAILED = -4, READ_FAILED = -5 };
+// JNI result codes: EOF, cancelled, bad argument/state, open failure, decode/I/O failure, timeout.
+enum { END = -1, CANCELLED = -2, INVALID = -3, OPEN_FAILED = -4, READ_FAILED = -5, TIMEOUT = -6 };
 enum { RATE = 48000, FRAME_BYTES = 4, MIN_INPUT_RATE = 8000, MAX_INPUT_SAMPLES = 8192 };
 // Budget the largest permitted upsample plus room for the resampler's delay and rounding.
 enum { MAX_PCM_FRAMES = MAX_INPUT_SAMPLES * RATE / MIN_INPUT_RATE + 1024 };
@@ -100,6 +100,12 @@ static int interrupt(void *opaque)
     return atomic_load(&d->cancelled) || av_gettime_relative() >= d->deadline;
 }
 
+static int timed_out(const Decoder *d, int ret)
+{
+    return !atomic_load(&d->cancelled) &&
+           (ret == AVERROR(ETIMEDOUT) || av_gettime_relative() >= d->deadline);
+}
+
 static int deny_nested_io(AVFormatContext *fmt, AVIOContext **io, const char *url,
                           int flags, AVDictionary **options)
 {
@@ -167,7 +173,7 @@ static int open_stream(Decoder *d, const char *url, const char *ca)
         ret = AVERROR_OPTION_NOT_FOUND;
     av_dict_free(&opts);
     if (ret < 0 || interrupt(d))
-        return OPEN_FAILED;
+        return timed_out(d, ret) ? TIMEOUT : OPEN_FAILED;
 
     d->fmt = avformat_alloc_context();
     if (!d->fmt)
@@ -181,9 +187,11 @@ static int open_stream(Decoder *d, const char *url, const char *ca)
     d->fmt->max_analyze_duration = 1000000;
     d->fmt->max_probe_packets = 64;
     d->fmt->max_streams = 8;
-    if (avformat_open_input(&d->fmt, url, NULL, NULL) < 0 ||
-        avformat_find_stream_info(d->fmt, NULL) < 0)
-        return OPEN_FAILED;
+    int fmt_ret = avformat_open_input(&d->fmt, url, NULL, NULL);
+    if (fmt_ret >= 0)
+        fmt_ret = avformat_find_stream_info(d->fmt, NULL);
+    if (fmt_ret < 0)
+        return timed_out(d, fmt_ret) ? TIMEOUT : OPEN_FAILED;
 
     const AVCodec *codec = NULL;
     d->stream = av_find_best_stream(d->fmt, AVMEDIA_TYPE_AUDIO, -1, -1, &codec, 0);
@@ -197,7 +205,10 @@ static int open_stream(Decoder *d, const char *url, const char *ca)
         return OPEN_FAILED;
     d->codec->thread_count = 1;
     d->codec->max_samples = MAX_INPUT_SAMPLES * 8;
-    return avcodec_open2(d->codec, codec, NULL) < 0 || interrupt(d) ? OPEN_FAILED : 0;
+    int codec_ret = avcodec_open2(d->codec, codec, NULL);
+    if (codec_ret < 0 || interrupt(d))
+        return timed_out(d, codec_ret) ? TIMEOUT : OPEN_FAILED;
+    return 0;
 }
 
 static int convert(Decoder *d, AVFrame *frame)
@@ -263,7 +274,7 @@ static int next_pcm(Decoder *d)
             return READ_FAILED;
         do {
             if (interrupt(d))
-                return READ_FAILED;
+                return timed_out(d, 0) ? TIMEOUT : READ_FAILED;
             ret = av_read_frame(d->fmt, d->packet);
             if (ret < 0 || d->packet->stream_index == d->stream)
                 break;
@@ -278,9 +289,9 @@ static int next_pcm(Decoder *d)
         }
         av_packet_unref(d->packet);
         if (ret < 0)
-            return READ_FAILED;
+            return timed_out(d, ret) ? TIMEOUT : READ_FAILED;
     }
-    return READ_FAILED;
+    return timed_out(d, 0) ? TIMEOUT : READ_FAILED;
 }
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
