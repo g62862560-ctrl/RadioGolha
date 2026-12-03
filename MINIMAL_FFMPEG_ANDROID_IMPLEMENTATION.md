@@ -1,0 +1,54 @@
+# Radio Golha: Minimal FFmpeg Android experiment
+
+## خلاصهٔ اجرایی
+
+نسخهٔ آزمایشی رادیو گل‌ها با Kotlin، FFmpeg، JNI و AudioTrack ساخته شد. بستهٔ آزمایشی جدا از نسخهٔ اصلی نصب می‌شود و داده‌های برنامهٔ LibVLC را تغییر نمی‌دهد. هر هشت نشانی اصلی در بسته حفظ شده‌اند. فایل APK کوچک‌تر است و هم‌ترازی ۱۶ کیلوبایتی کتابخانه‌ها و بسته بررسی شده است؛ این بررسی به‌تنهایی پخش صدا را ثابت نمی‌کند. معیارهای پخش، پایداری، مصرف باتری و سازگاری روی گوشی واقعی هنوز برای جایگزینی LibVLC کافی نیستند. نسخهٔ اصلی نباید جایگزین شود.
+
+## Implementation and data
+
+This experimental app is `com.radiogolha.ffmpeg`, Android API 24+, ARM64 and x86‑64. It shares the production screen, station store, resources and all eight canonical station URLs. Station add/remove/import, favorites, volume, autoplay and preferences use the same UI and storage code. They are stored privately under the experiment package. Existing production data is untouched, but **not migrated automatically**: use the experiment’s import menu if you already have a compatible local station JSON file, and reapply preferences manually.
+
+The native worker opens and decodes incremental PCM into a bounded queue. Playback uses a single AudioTrack at 48 kHz stereo; the UI listening counter and first-render marker use playback-head progress, not decoded bytes. The foreground service owns playback, MediaSession, notification controls, audio focus, ducking, stream switching, and network retry. These paths are implemented, not all qualified. Legacy playback covers MP3, AAC/ADTS, ASF/WMA v1/v2 and explicit MMSH/MMST. Unsupported WMA variants and unsupported URL schemes are not silently redirected.
+
+See [transport and license notes](experiments/playback-android/LICENSES.md), [native build and relinking](experiments/playback-android/native-decoder-build.md), and the [emulator/physical test procedures](experiments/playback-android/emulator-tests/README.md).
+
+## Build and inspect
+
+Use JDK 17, Gradle wrapper 8.11.1, AGP 8.10.1, Kotlin 2.2.20, Android SDK 36 and Build Tools 36.0.0. The comparison targets Android 15 (API 35), not Play submission. Build the JNI libraries with the pinned inputs in the native build instructions. From the repository root on Windows:
+
+```powershell
+$jni = 'C:/absolute/native-build/out/jniLibs'
+$project = 'experiments/playback-android'
+.\android\gradlew.bat -p $project "-PffmpegJniLibsDir=$jni" :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease
+python -B -m unittest discover -s "$project/emulator-tests"
+```
+
+A Kotlin/unit-test-only build can omit the JNI directory; never distribute its APK. Put only one `ABI/libnative_decoder.so` in a separate JNI input directory to build a standalone single-ABI APK. Outputs are under `experiments/playback-android/app/build/outputs/`. Debug is signed with the local Android debug key; release APK and AAB are unsigned by default. Release uses R8 and resource shrinking; the JNI class and method names are kept. Use SDK `zipalign -c -P 16 4 <apk>`, `apksigner verify <signed-apk>`, and `inspect-android-artifact.py` to verify packages. Check `bundletool dump config` for `PAGE_ALIGNMENT_16K`.
+
+## Measured package size
+
+| Local artifact (bytes) | ARM64 | x86‑64 | Both ABIs |
+|---|---:|---:|---:|
+| [Stock LibVLC 3.6.0 release](experiments/playback-android/stock-libvlc-apk-baseline.md) | 45,646,523 | 53,314,498 | — |
+| FFmpeg native ELF only | 1,847,792 | 1,853,344 | 3,701,136 |
+| FFmpeg release APK, minified and debug-key signed | 1,910,407 | 1,914,500 | — |
+| FFmpeg release APK, unsigned | — | — | 3,757,621 |
+| FFmpeg debug test APK, signed | — | — | 4,660,650 |
+| FFmpeg release AAB, unsigned | — | — | 1,788,448 |
+
+The AAB is not an installable APK. APK sizes are filesystem bytes, not total installed size or Play transfer size. The emulator's installed `base.apk` for the debug build was 4,660,650 bytes; that does not count compiled code, private data/cache or filesystem allocation. The signed FFmpeg release APK is 95.8% smaller on ARM64 and 96.4% smaller on x86‑64. The stock release uses no minification, so the complete-APK difference includes both the engine change and app-code shrinking. The native payload comparison excludes app-code shrinking. 
+| Test artifact | SHA‑256 |
+|---|---|
+| `RadioGolha-FFmpeg-arm64-v8a-minified-debug-signed.apk` | `1bbcb1046882d481f6123f8a7948d670579c615fc2ce68faec49df91f24f3e81` |
+| `RadioGolha-FFmpeg-x86_64-minified-debug-signed.apk` | `43808202d302e84edd09943e5a1980679c4c30e4ad05761a7b5e4b65fb4f44ec` |
+| `RadioGolha.FFmpeg-Android-test.apk` | `c61229da8c11f7ddfcb2457e0c9c411bc29d8ff2632d1da9f8409b56ebeef68b` |
+| `RadioGolha.FFmpeg-Android-unsigned.aab` | `eb28dfe4d86d4db2dbc04800f3a6e9d61d354e1953beb1abf3ed719a296b309b` |
+
+## Qualification
+
+- **Static/build:** Both native libraries have 16,384-byte `PT_LOAD` alignment. Both are stored uncompressed on 16 KB boundaries in debug/release APKs. Build, APK signature/manifest verification, six JVM tests (station store and endpoint policy), and six offline harness tests passed.
+- **Emulator:** The debug APK installed and launched on the official API 35 x86‑64 Google APIs 16 KB image (rev. 5, build `AE3A.240806.043`, emulator 37.1.11/WHPX). The guest reported `PAGE_SIZE=16384`. A controlled MP3 fixture advanced the app’s AudioTrack head, then a direct switch released the MP3 generation and advanced the AAC generation. Stop released that AAC generation. Device-log times from the pre-tap markers were 2.660 s to first MP3 head movement, 1.120 s to first AAC head movement on direct switch, and 0.111 s to the AAC Stop/release event (one sample each; UI automation overhead is included). The first automation run stopped on an input-method dump error after those events; this is not a completed two-transition or 100-transition result. This is app-attributed AudioTrack-head evidence, not independent non-silent output or physical ARM64 qualification.
+- **Transport:** Redirect policy and fail-closed native configuration are documented. Windows host JNI loopback decoded MP3, AAC, WMA v1/v2 to non-silent PCM, accepted valid TLS, rejected an unrelated CA and a wrong server identity, and did not connect to redirect targets. A stalled HTTP open cancelled in 46 ms on that host. These are native tests, not Android playback or Android CA-store validation; repeat valid TLS, untrusted root, trusted wrong hostname and redirect cases on Android. Java redirect preflight can delay Stop or Switch during DNS/response headers; a one-use URL or different responses to the two requests may fail. Plain HTTP and legacy MMS transports are unauthenticated.
+- **Release gates:** Independent non-silent output capture, a continuous eight-hour soak, installed size and matched runtime LibVLC comparisons (startup/first render, CPU, RSS/PSS, battery/screen-off power, network, Stop/recovery, leaks) are not established. Physical Bluetooth/wired route changes, calls, real Wi‑Fi/mobile handover, OEM lock-screen/media controls, process/service lifecycle and physical 16 KB ARM64 still need testing. Record actual results in the runbook; do not infer them from an emulator or from generated PCM.
+
+**Recommendation:** retain LibVLC in production. Keep the experiment branch separate and do not treat the test signing key or static licensing work as public release approval.
