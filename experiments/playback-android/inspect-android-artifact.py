@@ -49,8 +49,33 @@ def inspect(path):
         print(f"  {abi}: total raw={raw:,} ZIP={compressed:,}")
 
 
+def verify_test_apk(path, abi, seed):
+    name = f'lib/{abi}/libnative_decoder.so'
+    with zipfile.ZipFile(path) as archive:
+        libraries = [item for item in archive.infolist()
+                     if item.filename.startswith(('lib/', 'jni/')) and item.filename.endswith('.so')]
+        if [item.filename for item in libraries] != [name]:
+            raise ValueError(f'Expected exactly one native library: {name}')
+        item = libraries[0]
+        elf = archive.read(item)
+        machine = {'arm64-v8a': 183, 'x86_64': 62}[abi]
+        if elf[4] != 2 or struct.unpack_from('<H', elf, 18)[0] != machine or load_alignments(elf) != '16384':
+            raise ValueError(f'Unexpected ELF architecture or LOAD alignment for {abi}')
+        if item.compress_type != zipfile.ZIP_STORED:
+            raise ValueError('Expected an uncompressed decoder library')
+        if archive.read('assets/radios.json') != seed:
+            raise ValueError('APK station seed does not match the canonical asset')
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact", type=Path, nargs="+")
-    for artifact in parser.parse_args().artifact:
+    parser.add_argument('--verify-abi', choices=['arm64-v8a', 'x86_64'])
+    parser.add_argument('--station-seed', type=Path)
+    args = parser.parse_args()
+    if bool(args.verify_abi) != bool(args.station_seed):
+        parser.error('--verify-abi and --station-seed must be supplied together')
+    for artifact in args.artifact:
+        if args.verify_abi:
+            verify_test_apk(artifact, args.verify_abi, args.station_seed.read_bytes())
         inspect(artifact)

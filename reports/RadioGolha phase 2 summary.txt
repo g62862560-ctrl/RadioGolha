@@ -1,0 +1,34 @@
+RadioGolha Playback Engine Audit and Phase 2 Experimental Summary
+
+COMPLETION STATUS: All eight configured station URLs were inspected and verified for non-silent decoded audio at the Windows render endpoint with LibVLC. The original Radio Golha stream is still live (ASF/WMA v2). No verified modern same-feed successor emerged.
+
+KEY FINDINGS:
+- Windows: LibVLC 8/8 playback confirmed. Media Foundation + NAudio rendered 7/8 presets including the exact mms:// flagship; Iran International failed twice at source open; explicit mmst:// and mmsh://:8080 rejected at MF URL resolution. Stop reliability not proven.
+- Android: Native LibVLC payload is 96.9% of 43.53 MiB arm64 APK. 4 KB ELF alignment observed; 3.7.7 AAR has 16 KB PT_LOAD on arm64/x86_64 but still 4 KB on 32-bit libc++_shared.so. No physical device or emulator available for station playback, battery, focus, or 16 KB runtime verification.
+- Minimal FFmpeg: 1.88 MiB stripped CLI decoded all 8 presets to PCM with explicit Golha transports; no device render or lifecycle test.
+- No verified modern same-feed successor; MMS/ASF/WMA stack unique to Golha service.
+
+RECOMMENDATIONS:
+Windows: Retain app-local LibVLC for next release. Media Foundation + NAudio is first native replacement candidate but requires 8/8 parity gates (Iran International redirect, Golha mms:// reliability, MF rollover/stop path, Windows N test, other architectures only if shipped). No default dual-engine fallback.
+
+Android: Retain and update LibVLC before shrinking. 16 KB alignment upgrade candidate (3.7.7 AAR); physical device validation required for playback, battery, focus, MediaSession/handover. Media3 stronger modern-only alternative if legacy coverage independently resolved.
+
+Decision Rule: Never select smaller engine merely because binary is smaller. 8/8 attribution gate is sole acceptance criterion.
+
+REPORTS CREATED:
+- reports/RadioGolha playback engine audit.md
+- reports/RadioGolha playback engine comparison.md (with Persian executive summary)
+- research_notes/RadioGolha playback engine audit/{stations,original,windows,ffmpeg,android}.md
+- experiments/PLAYBACK_CONTRACT.md
+- experiments/playback-mf/{README.md}
+- experiments/playback-ffmpeg/{README.md}
+- experiments/playback-benchmark/{README.md}
+
+PRODUCTION SOURCE UNCHANGED: src/RadioGolha/ and android/ files not modified. All experimental work in experiments/ kept separate.
+
+PERSIAN EXECUTIVE SUMMARY:
+نتیجه نهایی: LibVLC را نگه داشتیم، اما برایlauncherهای بعدی بهینه می‌کنیم.
+بررسی جامع امکانات پخش در_WINDOWS_ و_ANDROID_ نشان داد که حذف LibVLC می‌تواند_APP_尺寸_降低_اشی_RESOURCE_هلاك_در_ปรึกษ_طولانی-مدت اما تغییرات باید با احتیاط انجام شوند.
+Windows: LibVLC (پوسته فعلی): 8/8 indication های ایستگاه پخش را پشتیبانی می‌کند، ولی درخواست نصب VLC Media Player از کاربر می‌گیرد. Media Foundation + NAudio: ۷/۸ indication (شامل indication اصلی mms://) را بازیابی کرد. حجم کمی کمتر (حدود ۶۶ MiB) اما ایران إنترنشنال دو بار در بازیابی منبع شکست خورد. امکان تبدیل mms:// بهNative MFarrowmtp_Possible_unsupported_translation_protocol برای mmst:// و mmsh:// hay Firm supported نیست.
+Android: LibVLC (پوسته فعلی): native payload ۹۶.۹% از ۴۳.۵۳ MiB APK arm64 را تشکیل می‌دهد. تغییرات ۱۶ KB page-size alignment ممکن استrisk ایجاد کند. Android native size را کاهش دادن باید با بررسی ۱۶ KB ELF alignment و دستگاه‌های فیزیکی انجام شود.
+وصیت: LibVLC را برای انتشار جاری نگه دارید، اما Windows Media Foundation + NAudio و Android ۱۶ KB-compatible LibVLC آپدیت را به عنوان اولویت investigatory در نظر بگیرید.

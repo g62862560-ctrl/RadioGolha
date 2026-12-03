@@ -58,7 +58,7 @@ internal static class Playback
             CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
         // Drain stderr even with a full/blocked PCM pipe. Don't log it: FFmpeg may echo signed redirect URLs.
-        Task errors = Task.Factory.StartNew(() => decoder.Errors.CopyTo(Stream.Null, 4096),
+        Task errors = Task.Factory.StartNew(() => decoder.Errors.CopyTo(Stream.Null),
             CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
         MMDeviceEnumerator? enumerator = null;

@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+D:\ProjectS\RadioGolha\experiments\playback-ffmpeg\Playback.cs(161,42): error CS1501: No overload for method 'CopyTo' takes 2 arguments [D:\ProjectS\RadioGolha\experiments\playback-ffmpeg\PlaybackFfmpeg.csproj]
+
+Build FAILED.
+
+D:\ProjectS\RadioGolha\experiments\playback-ffmpeg\Playback.cs(161,42): error CS1501: No overload for method 'CopyTo' takes 2 arguments [D:\ProjectS\RadioGolha\experiments\playback-ffmpeg\PlaybackFfmpeg.csproj]
+    0 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:04.09

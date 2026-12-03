@@ -1,0 +1,42 @@
+[
+  {
+    "Name": "Radio Golha",
+    "Url": "mms://www.radiogolha.net/RadioGolha",
+    "Favorite": true
+  },
+  {
+    "Name": "Iran International",
+    "Url": "https://stream.radiojar.com/iintl_c",
+    "Favorite": false
+  },
+  {
+    "Name": "Radio Farda",
+    "Url": "https://stream.radiojar.com/cp13r2cpn3quv",
+    "Favorite": false
+  },
+  {
+    "Name": "Radio Navahang",
+    "Url": "https://navairan.com/;stream.nsv",
+    "Favorite": false
+  },
+  {
+    "Name": "Radio Simorgh",
+    "Url": "https://stream.zeno.fm/jl8n7thgcdftv",
+    "Favorite": false
+  },
+  {
+    "Name": "Radio Yar",
+    "Url": "https://shoutcast.glwiz.com/RadioYAR.mp3",
+    "Favorite": false
+  },
+  {
+    "Name": "Radio Gachsaran",
+    "Url": "https://radio.gachsaran.org/gach",
+    "Favorite": false
+  },
+  {
+    "Name": "Radio Sarcheshme",
+    "Url": "http://sarcheshmeh.icdndhcp.com:18452/stream",
+    "Favorite": false
+  }
+]

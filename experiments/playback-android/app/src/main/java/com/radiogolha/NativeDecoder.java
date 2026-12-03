@@ -9,6 +9,11 @@ public final class NativeDecoder {
     }
 
     static final int END = -1;
+    static final int CANCELLED = -2;
+    static final int INVALID = -3;
+    static final int OPEN_FAILED = -4;
+    static final int READ_FAILED = -5;
+    static final int TIMEOUT = -6;
 
     private NativeDecoder() {}
 
