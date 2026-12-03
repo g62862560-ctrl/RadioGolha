@@ -1,4 +1,7 @@
-plugins { id("com.android.application") version "8.9.1" }
+plugins {
+    id("com.android.application") version "8.10.1"
+    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
+}
 android {
     namespace = "example.radioprobe"
     compileSdk = 35
