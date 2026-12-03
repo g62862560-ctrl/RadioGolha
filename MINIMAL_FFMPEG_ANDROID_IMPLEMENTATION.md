@@ -44,11 +44,29 @@ The AAB is not an installable APK. APK sizes are filesystem bytes, not total ins
 | `RadioGolha.FFmpeg-Android-test.apk` | `c61229da8c11f7ddfcb2457e0c9c411bc29d8ff2632d1da9f8409b56ebeef68b` |
 | `RadioGolha.FFmpeg-Android-unsigned.aab` | `eb28dfe4d86d4db2dbc04800f3a6e9d61d354e1953beb1abf3ed719a296b309b` |
 
+## Manual ARM64 installation
+
+Use the signed standalone ARM64 APK on an Android 7.0+ phone whose ABI list includes `arm64-v8a`. On Windows, enable USB debugging, connect and unlock the phone, accept its USB debugging prompt, then run:
+
+```powershell
+$adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
+$apk = "$env:LOCALAPPDATA/Temp/opencode/radiogolha-android-deliverables/RadioGolha-FFmpeg-arm64-v8a-minified-debug-signed.apk"
+Get-Item $apk | Select-Object FullName, Length
+Get-FileHash $apk -Algorithm SHA256
+& $adb devices -l
+$serial = '<phone serial from adb devices>'
+& $adb -s $serial shell getprop ro.product.cpu.abilist
+& $adb -s $serial install -r $apk
+& $adb -s $serial shell am start -n com.radiogolha.ffmpeg/com.radiogolha.MainActivity
+```
+
+This APK uses a debug key and installs alongside the original. If Android rejects an update due to a signing mismatch, do not uninstall the original app or clear either app’s data. Record the error. Alternatively, copy the APK to the phone and open it in Files; grant the source permission to install unknown apps only for this installation, and revoke it afterward.
+
 ## Qualification
 
 - **Static/build:** Both native libraries have 16,384-byte `PT_LOAD` alignment. Both are stored uncompressed on 16 KB boundaries in debug/release APKs. Build, APK signature/manifest verification, six JVM tests (station store and endpoint policy), and six offline harness tests passed.
 - **Emulator:** The debug APK installed and launched on the official API 35 x86‑64 Google APIs 16 KB image (rev. 5, build `AE3A.240806.043`, emulator 37.1.11/WHPX). The guest reported `PAGE_SIZE=16384`. The [controlled smoke rerun](experiments/playback-android/evidence/debug-16kb-smoke.jsonl) passed both transitions: a direct MP3→AAC switch and an AAC→Stop→MP3 restart, with subsequent final Stop. Device-log times from the pre-tap markers were 1.526 s to first MP3 head movement, 0.756 s to AAC head movement on direct switch, 0.860 s to MP3 head movement on restart, and 66/79 ms for the two Stop/release events; UI automation overhead is included. The first run ended on an input-method dump error, not a playback assertion. The two-transition smoke does not satisfy the 100-transition gate. This is app-attributed AudioTrack-head evidence, not independent non-silent output or physical ARM64 qualification.
-- **Live presets:** All eight canonical URLs passed the [live sweep](experiments/playback-android/evidence/debug-16kb-live.jsonl) on the same APK and 16 KB emulator: each advanced the app’s AudioTrack head and passed its Stop check. Play-marker-to-first-head-advance was 2.580–7.113 s. Radio Golha had advanced, but was on a newer generation by Stop; the result does not establish uninterrupted playback. No independent output recording was made.
+- **Live presets:** All eight canonical URLs passed the [live sweep](experiments/playback-android/evidence/debug-16kb-live.jsonl) on the same APK and 16 KB emulator: each advanced the app’s AudioTrack head and passed its Stop check. Play-marker-to-first-head-advance was 2.580–7.113 s. Radio Golha advanced on generation 1, but native read returned `-5` 201 ms later. The worker released generation 1 and the service started generation 2 before Stop. This identifies the immediate restart trigger, not the underlying native error; the result does not establish uninterrupted playback. No independent output recording was made.
 - **100 transitions:** The first full run completed 59 transitions without a playback assertion failure (30 direct switches and 29 Stop/restarts) before the harness’s 15-minute command limit ended it. The [second run](experiments/playback-android/evidence/debug-16kb-controlled-interrupted.jsonl) then completed 17 transitions; transition 18 (Stop→Play) timed out with no new app attempt logged and the UI still showing Stopped. This did not distinguish a missed tap from a failed start. Neither run passed the 100-transition gate.
 - **Minified APK:** The [x86‑64 signed minified APK](experiments/playback-android/evidence/minified-x86-64-smoke.jsonl) installed and passed both controlled transitions on the 16 KB emulator. Its installed `base.apk` measured 1,914,500 bytes. This is not the total installed footprint, and it does not qualify the ARM64 runtime.
 - **Transport:** Redirect policy and fail-closed native configuration are documented. Windows host JNI loopback decoded MP3, AAC, WMA v1/v2 to non-silent PCM, accepted valid TLS, rejected an unrelated CA and a wrong server identity, and did not connect to redirect targets. A stalled HTTP open cancelled in 46 ms on that host. These are native tests, not Android playback or Android CA-store validation; repeat valid TLS, untrusted root, trusted wrong hostname and redirect cases on Android. Java redirect preflight can delay Stop or Switch during DNS/response headers; a one-use URL or different responses to the two requests may fail. Plain HTTP and legacy MMS transports are unauthenticated.
