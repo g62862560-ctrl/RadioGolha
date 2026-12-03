@@ -75,8 +75,15 @@ internal sealed class DecoderProcess : IDisposable
                 Check(UpdateProcThreadAttribute(attributes, 0, 0x20002, handles, (nuint)(3 * IntPtr.Size), IntPtr.Zero, IntPtr.Zero));
                 Check(UpdateProcThreadAttribute(attributes, 0, 0x2000d, handles + 3 * IntPtr.Size, (nuint)IntPtr.Size, IntPtr.Zero, IntPtr.Zero));
                 var command = new StringBuilder(string.Join(' ', arguments.Prepend(exe).Select(Quote)));
-                Check(CreateProcess(exe, command, IntPtr.Zero, IntPtr.Zero, true, 0x08080000,
-                    IntPtr.Zero, null, ref startup, out var created));
+                // Keep direct connections and prevent FFmpeg reports from logging full URLs to disk.
+                var environment = Environment.GetEnvironmentVariables();
+                string[] excluded = ["http_proxy", "https_proxy", "all_proxy", "FFREPORT"];
+                foreach (var key in environment.Keys.Cast<string>().ToArray())
+                    if (excluded.Contains(key, StringComparer.OrdinalIgnoreCase)) environment.Remove(key);
+                var block = Encoding.Unicode.GetBytes(string.Join('\0', environment.Keys.Cast<string>()
+                    .OrderBy(key => key, StringComparer.OrdinalIgnoreCase).Select(key => $"{key}={environment[key]}")) + "\0\0");
+                Check(CreateProcess(exe, command, IntPtr.Zero, IntPtr.Zero, true, 0x08080400,
+                    block, null, ref startup, out var created));
                 using var thread = new SafeFileHandle(created.Thread, true);
                 var process = new SafeFileHandle(created.Process, true);
                 try
@@ -159,7 +166,7 @@ internal sealed class DecoderProcess : IDisposable
     private static extern void DeleteProcThreadAttributeList(IntPtr list);
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern bool CreateProcess(string app, StringBuilder command, IntPtr processAttributes, IntPtr threadAttributes,
-        bool inherit, uint flags, IntPtr environment, string? cwd, ref StartupInfoEx startup, out ProcessInformation created);
+        bool inherit, uint flags, byte[] environment, string? cwd, ref StartupInfoEx startup, out ProcessInformation created);
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern uint WaitForSingleObject(SafeFileHandle handle, uint milliseconds);
     [DllImport("kernel32.dll", SetLastError = true)]

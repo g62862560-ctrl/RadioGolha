@@ -1,8 +1,5 @@
 using System.Diagnostics;
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
@@ -15,44 +12,89 @@ internal static class Playback
     private static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(4);
 
-    public static bool Run(string exe, string[] attempts, TimeSpan duration, float volume, CancellationToken stop)
+    public static bool Run(string exe, string[] attempts, TimeSpan duration, float volume, CancellationToken stop,
+        Func<float>? currentVolume = null, Action<string, int, long>? onState = null)
     {
+        if (!Path.IsPathFullyQualified(exe) || !File.Exists(exe))
+            throw new ArgumentException("Supply an existing absolute FFmpeg executable path.", nameof(exe));
+        if (attempts.Length == 0) throw new ArgumentException("Supply at least one endpoint.", nameof(attempts));
+        var urls = attempts.Select(Endpoints.Validate).ToArray();
+        bool continuous = duration == Timeout.InfiniteTimeSpan;
+        using var selection = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        selection.CancelAfter(duration);
         var selected = Stopwatch.StartNew();
         bool rendered = false;
-        for (int i = 0; i < attempts.Length && !stop.IsCancellationRequested; i++)
+        long listeningMs = 0;
+        int delayMs = 400;
+        string? lastState = null;
+        long lastUpdate = 0;
+        void Report(string state, int buffer, long listening)
         {
-            if (i > 0)
-            {
-                Events.Log("reconnecting", new { selectedMs = selected.ElapsedMilliseconds });
-                if (stop.WaitHandle.WaitOne(400)) break;
-            }
-            var endpoint = new Uri(attempts[i]);
-            Events.Log("opening", new { attempt = i + 1, endpoint.Scheme, endpoint.Host, endpoint.Port });
-            rendered |= RunAttempt(exe, attempts[i], selected, volume, stop);
+            if (state == lastState && selected.ElapsedMilliseconds - lastUpdate < 200) return;
+            lastState = state;
+            lastUpdate = selected.ElapsedMilliseconds;
+            onState?.Invoke(state, buffer, listening);
         }
-        Events.Log(rendered ? "stopped" : "failed", new { rendered, elapsedMs = selected.ElapsedMilliseconds });
+
+        bool completed = false;
+        try
+        {
+            for (long i = 0; (continuous || i < urls.Length) && !selection.IsCancellationRequested; i++)
+            {
+                if (i > 0)
+                {
+                    Report("reconnecting", -1, listeningMs);
+                    Events.Log("reconnecting", new { delayMs, selectedMs = selected.ElapsedMilliseconds });
+                    if (selection.Token.WaitHandle.WaitOne(delayMs)) break;
+                    if (continuous) delayMs = Math.Min(4000, delayMs * 2);
+                }
+                string url = urls[i % urls.Length];
+                var endpoint = new Uri(url);
+                Report("opening", -1, listeningMs);
+                Events.Log("opening", new { attempt = i + 1, endpoint.Scheme, endpoint.Host, endpoint.Port });
+                var attemptMs = RunAttempt(exe, url, selected, volume, selection.Token, currentVolume,
+                    (state, buffer, ms) => Report(state, buffer, listeningMs + ms));
+                listeningMs += attemptMs;
+                rendered |= attemptMs > 0;
+                if (attemptMs >= 10000) delayMs = 400;
+            }
+            completed = true;
+        }
+        finally
+        {
+            string terminal = completed && (rendered || stop.IsCancellationRequested) ? "stopped" : "failed";
+            Report(terminal, -1, listeningMs);
+            Events.Log(terminal, new { rendered, listeningMs, elapsedMs = selected.ElapsedMilliseconds });
+        }
         return rendered;
     }
 
-    private static bool RunAttempt(string exe, string endpoint, Stopwatch selected, float volume, CancellationToken stop)
+    private static long RunAttempt(string exe, string endpoint, Stopwatch selected, float volume, CancellationToken stop,
+        Func<float>? currentVolume, Action<string, int, long> report)
     {
         var elapsed = Stopwatch.StartNew();
         using var open = CancellationTokenSource.CreateLinkedTokenSource(stop);
         open.CancelAfter(OpenTimeout);
         string[] args;
         try { args = Endpoints.DecoderArguments(endpoint, open.Token); }
-        catch (OperationCanceledException) when (stop.IsCancellationRequested) { return false; }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { return 0; }
         catch (OperationCanceledException) when (open.IsCancellationRequested)
         {
             Events.Log("open-timeout");
-            return false;
+            return 0;
         }
-        if (stop.IsCancellationRequested) return false;
+        catch (HttpRequestException e)
+        {
+            Events.Log("open-error", new { error = e.HttpRequestError.ToString() });
+            return 0;
+        }
+        if (stop.IsCancellationRequested) return 0;
         using var decoder = DecoderProcess.Start(exe, args);
         Events.Log("decoder", new { decoderPid = decoder.Pid });
         using var pumpStop = CancellationTokenSource.CreateLinkedTokenSource(stop);
         using var killOnStop = pumpStop.Token.Register(decoder.RequestStop);
-        var pcm = new BufferedWaveProvider(new WaveFormat(48000, 16, 2)) { BufferLength = Capacity };
+        var pcm = new BufferedWaveProvider(new WaveFormat(48000, 16, 2)) { BufferLength = Capacity, ReadFully = false };
+        var countedPcm = new CountedPcm(pcm);
         var stats = new PumpStats();
         Task pump = Task.Factory.StartNew(() => Pump(decoder.Pcm, pcm, stats, pumpStop.Token),
             CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -65,32 +107,51 @@ internal static class Playback
         MMDevice? device = null;
         WasapiOut? output = null;
         Exception? outputError = null;
-        bool playing = false, rendered = false, sound = false;
-        long nextMeter = 0, lastPosition = 0, lastMovement = 0;
+        AudioSessionControl? meter = null;
+        VolumeSampleProvider? samples = null;
+        float EffectiveVolume()
+        {
+            var value = currentVolume?.Invoke() ?? volume;
+            return float.IsFinite(value) ? Math.Clamp(value, 0, 1) : 0;
+        }
+        bool rendered = false, sound = false;
+        long nextMeter = 0, lastPosition = 0, listeningMs = 0, lastMovement = 0, lastDrain = 0, lastConsumed = 0;
 
         try
         {
             while (!stop.IsCancellationRequested)
             {
                 var ms = elapsed.ElapsedMilliseconds;
-                if (!playing && (pcm.BufferedBytes >= Prebuffer || (pump.IsCompleted && pcm.BufferedBytes > 0)))
+                if (output is null)
                 {
-                    enumerator = new MMDeviceEnumerator();
-                    device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-                    output = new WasapiOut(device, AudioClientShareMode.Shared, true, 80);
-                    output.Init(new VolumeSampleProvider(pcm.ToSampleProvider()) { Volume = volume }.ToWaveProvider());
-                    output.PlaybackStopped += (_, e) => Volatile.Write(ref outputError, e.Exception);
-                    output.Play();
-                    playing = true;
-                    lastMovement = ms;
-                    Events.Log("render-starting", new { decoderPid = decoder.Pid, device = device.FriendlyName, volume });
+                    int buffered = pcm.BufferedBytes;
+                    report("buffering", Math.Min(100, buffered * 100 / Prebuffer), 0);
+                    if (buffered >= Prebuffer || (pump.IsCompleted && buffered > 0))
+                    {
+                        enumerator = new MMDeviceEnumerator();
+                        device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                        // Polling mode avoids NAudio 2.2.1's undisposed event handle on repeated switches.
+                        output = new WasapiOut(device, AudioClientShareMode.Shared, false, 80);
+                        samples = new VolumeSampleProvider(countedPcm.ToSampleProvider()) { Volume = EffectiveVolume() };
+                        output.Init(samples.ToWaveProvider());
+                        output.PlaybackStopped += (_, e) => Volatile.Write(ref outputError, e.Exception);
+                        output.Play();
+                        lastMovement = lastDrain = ms;
+                        Events.Log("render-starting", new { decoderPid = decoder.Pid, device = device.FriendlyName, volume = samples.Volume });
+                    }
+                    else if (open.IsCancellationRequested && !pump.IsCompleted)
+                    {
+                        Events.Log("open-timeout");
+                        break;
+                    }
                 }
 
                 if (output is not null)
                 {
-                    if (output.PlaybackState == PlaybackState.Stopped)
+                    var failure = Volatile.Read(ref outputError);
+                    if (failure is not null || output.PlaybackState == PlaybackState.Stopped)
                     {
-                        Events.Log("renderer-stopped", new { error = Volatile.Read(ref outputError)?.GetType().Name });
+                        Events.Log("renderer-stopped", new { error = failure?.GetType().Name });
                         break;
                     }
 
@@ -99,16 +160,46 @@ internal static class Playback
                     {
                         lastMovement = ms;
                         lastPosition = position;
+                    }
+
+                    long consumed = countedPcm.ConsumedBytes;
+                    if (position > 0 && consumed > lastConsumed)
+                    {
+                        lastConsumed = consumed;
+                        lastDrain = ms;
+                        listeningMs = Math.Max(1, consumed * 1000 / BytesPerSecond);
+                        report("playing", -1, listeningMs);
                         if (!rendered)
                         {
                             rendered = true;
                             Events.Log("rendering", new { decoderPid = decoder.Pid, selectedMs = selected.ElapsedMilliseconds, position });
                         }
                     }
+                    else if (ms - lastDrain >= 160)
+                    {
+                        report("buffering", Math.Min(100, pcm.BufferedBytes * 100 / Prebuffer), listeningMs);
+                    }
 
                     if (rendered && ms >= nextMeter)
                     {
-                        sound |= Meter(device!, decoder.Pid, position, selected, !sound);
+                        if (currentVolume is not null) samples!.Volume = EffectiveVolume();
+                        try
+                        {
+                            meter ??= FindMeter(device!);
+                            if (meter is not null)
+                            {
+                                var peak = meter.AudioMeterInformation.MasterPeakValue;
+                                Events.Log("meter", new { decoderPid = decoder.Pid, sessionPid = Environment.ProcessId, peak,
+                                    position, selectedMs = selected.ElapsedMilliseconds, firstNonZero = !sound && peak > 0 });
+                                sound |= peak > 0;
+                            }
+                        }
+                        catch (COMException e)
+                        {
+                            Events.Log("meter-error", new { e.HResult });
+                            meter?.Dispose();
+                            meter = null;
+                        }
                         nextMeter = ms + 200;
                     }
                 }
@@ -121,12 +212,22 @@ internal static class Playback
 
                 if (pump.IsCompleted && pcm.BufferedBytes == 0)
                 {
-                    if (playing) stop.WaitHandle.WaitOne(250);
+                    if (output is not null && ms - lastDrain < 200)
+                    {
+                        stop.WaitHandle.WaitOne(20);
+                        continue;
+                    }
                     Events.Log("decoder-eof");
                     break;
                 }
 
-                if (playing && !pump.IsCompleted && Stopwatch.GetElapsedTime(Volatile.Read(ref stats.LastPcm)) >= StallTimeout)
+                if (output is not null && ms - lastMovement >= StallTimeout.TotalMilliseconds)
+                {
+                    Events.Log("renderer-timeout");
+                    break;
+                }
+                if (output is not null && !pump.IsCompleted && pcm.BufferedBytes == 0 &&
+                    Stopwatch.GetElapsedTime(Volatile.Read(ref stats.LastPcm)) >= StallTimeout)
                 {
                     Events.Log("stall-timeout");
                     break;
@@ -134,6 +235,10 @@ internal static class Playback
 
                 stop.WaitHandle.WaitOne(20);
             }
+        }
+        catch (COMException e)
+        {
+            Events.Log("renderer-error", new { e.HResult });
         }
         finally
         {
@@ -151,29 +256,58 @@ internal static class Playback
             }
             finally
             {
-                output?.Dispose();
-                device?.Dispose();
-                enumerator?.Dispose();
+                try { meter?.Dispose(); }
+                finally
+                {
+                    try { output?.Dispose(); }
+                    finally
+                    {
+                        try { device?.Dispose(); }
+                        finally { enumerator?.Dispose(); }
+                    }
+                }
             }
         }
-        return rendered;
+        return listeningMs;
     }
 
-    private static bool Meter(MMDevice device, int decoderPid, long position, Stopwatch selected, bool first)
+    private static AudioSessionControl? FindMeter(MMDevice device)
     {
         var manager = device.AudioSessionManager;
         manager.RefreshSessions();
         var sessions = manager.Sessions;
         for (int i = 0; i < sessions.Count; i++)
         {
-            using var session = sessions[i];
-            if (session.GetProcessID != (uint)Environment.ProcessId) continue;
-            var peak = session.AudioMeterInformation.MasterPeakValue;
-            Events.Log("meter", new { decoderPid, sessionPid = session.GetProcessID, peak, position,
-                selectedMs = selected.ElapsedMilliseconds, firstNonZero = first && peak > 0 });
-            return peak > 0;
+            var session = sessions[i];
+            try
+            {
+                if (session.GetProcessID == (uint)Environment.ProcessId && session.AudioMeterInformation is not null)
+                    return session;
+            }
+            catch
+            {
+                session.Dispose();
+                throw;
+            }
+            session.Dispose();
         }
-        return false;
+        return null;
+    }
+
+    private sealed class CountedPcm(BufferedWaveProvider source) : IWaveProvider
+    {
+        private long consumed;
+        public long ConsumedBytes => Interlocked.Read(ref consumed);
+        public WaveFormat WaveFormat => source.WaveFormat;
+
+        public int Read(byte[] buffer, int offset, int count)
+        {
+            var read = source.Read(buffer, offset, count);
+            Interlocked.Add(ref consumed, read);
+            // NAudio sees a full read, but progress excludes underrun silence.
+            if (read < count) Array.Clear(buffer, offset + read, count - read);
+            return count;
+        }
     }
 
     private sealed class PumpStats

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <Compile Include="../playback-ffmpeg/*.cs" Exclude="../playback-ffmpeg/Program.cs" />
+    <Compile Include="../../src/RadioGolha/RadioStation.cs;../../src/RadioGolha/StationDialog.cs;../../src/RadioGolha/TextProgressBar.cs" />
+    <EmbeddedResource Include="../../src/RadioGolha/radios.json" LogicalName="radios.json" />
+  </ItemGroup>
+</Project>
