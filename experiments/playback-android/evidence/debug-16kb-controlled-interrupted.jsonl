@@ -1,0 +1,57 @@
+{"host_utc_epoch": 1796301672.6370938, "mode": "controlled", "serial": "emulator-5566", "artifact": "C61229DA8C11F7DDFCB2457E0C9C411BC29D8FF2632D1DA9F8409B56EBEEF68B", "tap_timeout_s": 25.0, "quiet_s": 2}
+{"host_utc_epoch": 1796301688.083806, "case": "warmup-A", "action": "play", "marker": "f34c9e899b7e_1", "pid": 27248}
+{"host_utc_epoch": 1796301690.525353, "case": "warmup-A", "verdict": "render", "generation": 1, "device_elapsed_s": 2.189, "events": [["rendered", 1, 2176]]}
+{"host_utc_epoch": 1796301701.9334326, "case": "001-B-direct-switch", "action": "play", "marker": "f34c9e899b7e_2", "pid": 27248}
+{"host_utc_epoch": 1796301704.6272063, "case": "001-B-direct-switch", "verdict": "render", "generation": 2, "device_elapsed_s": 2.417, "events": [["released", 1, null], ["rendered", 2, 1088]]}
+{"host_utc_epoch": 1796301707.8945248, "case": "002-A-before", "action": "stop", "marker": "f34c9e899b7e_3", "pid": 27248}
+{"host_utc_epoch": 1796301710.1285706, "case": "002-A-before", "verdict": "stop", "generation": 2, "device_elapsed_s": 0.112, "events": [["stopped", 2, null], ["released", 2, null]]}
+{"host_utc_epoch": 1796301721.0241072, "case": "002-A-stop-start", "action": "play", "marker": "f34c9e899b7e_4", "pid": 27248}
+{"host_utc_epoch": 1796301723.5467758, "case": "002-A-stop-start", "verdict": "render", "generation": 3, "device_elapsed_s": 2.352, "events": [["rendered", 3, 2176]]}
+{"host_utc_epoch": 1796301733.2816055, "case": "003-B-direct-switch", "action": "play", "marker": "f34c9e899b7e_5", "pid": 27248}
+{"host_utc_epoch": 1796301735.72248, "case": "003-B-direct-switch", "verdict": "render", "generation": 4, "device_elapsed_s": 2.24, "events": [["released", 3, null], ["rendered", 4, 2176]]}
+{"host_utc_epoch": 1796301738.8114507, "case": "004-A-before", "action": "stop", "marker": "f34c9e899b7e_6", "pid": 27248}
+{"host_utc_epoch": 1796301741.0425706, "case": "004-A-before", "verdict": "stop", "generation": 4, "device_elapsed_s": 0.118, "events": [["stopped", 4, null], ["released", 4, null]]}
+{"host_utc_epoch": 1796301751.8773174, "case": "004-A-stop-start", "action": "play", "marker": "f34c9e899b7e_7", "pid": 27248}
+{"host_utc_epoch": 1796301754.8744342, "case": "004-A-stop-start", "verdict": "render", "generation": 5, "device_elapsed_s": 2.556, "events": [["rendered", 5, 1088]]}
+{"host_utc_epoch": 1796301765.7061217, "case": "005-B-direct-switch", "action": "play", "marker": "f34c9e899b7e_8", "pid": 27248}
+{"host_utc_epoch": 1796301768.1321824, "case": "005-B-direct-switch", "verdict": "render", "generation": 6, "device_elapsed_s": 2.095, "events": [["released", 5, null], ["rendered", 6, 1088]]}
+{"host_utc_epoch": 1796301771.7688613, "case": "006-A-before", "action": "stop", "marker": "f34c9e899b7e_9", "pid": 27248}
+{"host_utc_epoch": 1796301773.9558194, "case": "006-A-before", "verdict": "stop", "generation": 6, "device_elapsed_s": 0.066, "events": [["stopped", 6, null], ["released", 6, null]]}
+{"host_utc_epoch": 1796301786.1699412, "case": "006-A-stop-start", "action": "play", "marker": "f34c9e899b7e_10", "pid": 27248}
+{"host_utc_epoch": 1796301788.8012025, "case": "006-A-stop-start", "verdict": "render", "generation": 7, "device_elapsed_s": 2.393, "events": [["rendered", 7, 4352]]}
+{"host_utc_epoch": 1796301800.901178, "case": "007-B-direct-switch", "action": "play", "marker": "f34c9e899b7e_11", "pid": 27248}
+{"host_utc_epoch": 1796301803.5367894, "case": "007-B-direct-switch", "verdict": "render", "generation": 8, "device_elapsed_s": 2.361, "events": [["released", 7, null], ["rendered", 8, 1088]]}
+{"host_utc_epoch": 1796301807.1883507, "case": "008-A-before", "action": "stop", "marker": "f34c9e899b7e_12", "pid": 27248}
+{"host_utc_epoch": 1796301809.4670687, "case": "008-A-before", "verdict": "stop", "generation": 8, "device_elapsed_s": 0.13, "events": [["stopped", 8, null], ["released", 8, null]]}
+{"host_utc_epoch": 1796301821.3237462, "case": "008-A-stop-start", "action": "play", "marker": "f34c9e899b7e_13", "pid": 27248}
+{"host_utc_epoch": 1796301823.9082382, "case": "008-A-stop-start", "verdict": "render", "generation": 9, "device_elapsed_s": 2.353, "events": [["rendered", 9, 1088]]}
+{"host_utc_epoch": 1796301834.3786798, "case": "009-B-direct-switch", "action": "play", "marker": "f34c9e899b7e_14", "pid": 27248}
+{"host_utc_epoch": 1796301836.99097, "case": "009-B-direct-switch", "verdict": "render", "generation": 10, "device_elapsed_s": 2.34, "events": [["released", 9, null], ["rendered", 10, 1088]]}
+{"host_utc_epoch": 1796301839.8899577, "case": "010-A-before", "action": "stop", "marker": "f34c9e899b7e_15", "pid": 27248}
+{"host_utc_epoch": 1796301842.0777664, "case": "010-A-before", "verdict": "stop", "generation": 10, "device_elapsed_s": 0.079, "events": [["stopped", 10, null], ["released", 10, null]]}
+{"host_utc_epoch": 1796301853.501048, "case": "010-A-stop-start", "action": "play", "marker": "f34c9e899b7e_16", "pid": 27248}
+{"host_utc_epoch": 1796301855.9557655, "case": "010-A-stop-start", "verdict": "render", "generation": 11, "device_elapsed_s": 2.232, "events": [["rendered", 11, 2176]]}
+{"host_utc_epoch": 1796301870.0090466, "case": "011-B-direct-switch", "action": "play", "marker": "f34c9e899b7e_17", "pid": 27248}
+{"host_utc_epoch": 1796301872.5730767, "case": "011-B-direct-switch", "verdict": "render", "generation": 12, "device_elapsed_s": 2.352, "events": [["released", 11, null], ["rendered", 12, 1088]]}
+{"host_utc_epoch": 1796301875.8325455, "case": "012-A-before", "action": "stop", "marker": "f34c9e899b7e_18", "pid": 27248}
+{"host_utc_epoch": 1796301878.056999, "case": "012-A-before", "verdict": "stop", "generation": 12, "device_elapsed_s": 0.133, "events": [["stopped", 12, null], ["released", 12, null]]}
+{"host_utc_epoch": 1796301889.0538976, "case": "012-A-stop-start", "action": "play", "marker": "f34c9e899b7e_19", "pid": 27248}
+{"host_utc_epoch": 1796301891.224729, "case": "012-A-stop-start", "verdict": "render", "generation": 13, "device_elapsed_s": 1.959, "events": [["rendered", 13, 1088]]}
+{"host_utc_epoch": 1796301901.6962118, "case": "013-B-direct-switch", "action": "play", "marker": "f34c9e899b7e_20", "pid": 27248}
+{"host_utc_epoch": 1796301903.929014, "case": "013-B-direct-switch", "verdict": "render", "generation": 14, "device_elapsed_s": 2.083, "events": [["released", 13, null], ["rendered", 14, 2176]]}
+{"host_utc_epoch": 1796301907.208822, "case": "014-A-before", "action": "stop", "marker": "f34c9e899b7e_21", "pid": 27248}
+{"host_utc_epoch": 1796301909.5036736, "case": "014-A-before", "verdict": "stop", "generation": 14, "device_elapsed_s": 0.175, "events": [["stopped", 14, null], ["released", 14, null]]}
+{"host_utc_epoch": 1796301920.3102741, "case": "014-A-stop-start", "action": "play", "marker": "f34c9e899b7e_22", "pid": 27248}
+{"host_utc_epoch": 1796301922.6815605, "case": "014-A-stop-start", "verdict": "render", "generation": 15, "device_elapsed_s": 2.165, "events": [["rendered", 15, 2176]]}
+{"host_utc_epoch": 1796301934.2835612, "case": "015-B-direct-switch", "action": "play", "marker": "f34c9e899b7e_23", "pid": 27248}
+{"host_utc_epoch": 1796301936.5135865, "case": "015-B-direct-switch", "verdict": "render", "generation": 16, "device_elapsed_s": 1.956, "events": [["released", 15, null], ["rendered", 16, 2176]]}
+{"host_utc_epoch": 1796301939.8286257, "case": "016-A-before", "action": "stop", "marker": "f34c9e899b7e_24", "pid": 27248}
+{"host_utc_epoch": 1796301942.0203283, "case": "016-A-before", "verdict": "stop", "generation": 16, "device_elapsed_s": 0.069, "events": [["stopped", 16, null], ["released", 16, null]]}
+{"host_utc_epoch": 1796301953.729138, "case": "016-A-stop-start", "action": "play", "marker": "f34c9e899b7e_25", "pid": 27248}
+{"host_utc_epoch": 1796301956.4467275, "case": "016-A-stop-start", "verdict": "render", "generation": 17, "device_elapsed_s": 2.49, "events": [["rendered", 17, 2176]]}
+{"host_utc_epoch": 1796301967.958739, "case": "017-B-direct-switch", "action": "play", "marker": "f34c9e899b7e_26", "pid": 27248}
+{"host_utc_epoch": 1796301970.3366244, "case": "017-B-direct-switch", "verdict": "render", "generation": 18, "device_elapsed_s": 2.124, "events": [["released", 17, null], ["rendered", 18, 2176]]}
+{"host_utc_epoch": 1796301973.5105312, "case": "018-A-before", "action": "stop", "marker": "f34c9e899b7e_27", "pid": 27248}
+{"host_utc_epoch": 1796301975.7238185, "case": "018-A-before", "verdict": "stop", "generation": 18, "device_elapsed_s": 0.108, "events": [["stopped", 18, null], ["released", 18, null]]}
+{"host_utc_epoch": 1796301986.776022, "case": "018-A-stop-start", "action": "play", "marker": "f34c9e899b7e_28", "pid": 27248}
+{"host_utc_epoch": 1796302011.8794398, "mode": "controlled", "verdict": "fail", "error": "018-A-stop-start: timed out awaiting render; generation=None, events=[]"}

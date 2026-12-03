@@ -1,0 +1,34 @@
+--- a/libavformat/mmsh.c
++++ b/libavformat/mmsh.c
+@@ -239,6 +239,12 @@
+              host, port, mmsh->request_seq++);
+     av_opt_set(mms->mms_hd->priv_data, "headers", headers, 0);
+ 
++    err = av_opt_set_int(mms->mms_hd->priv_data, "max_redirects", 0, 0);
++    if (err >= 0)
++        err = av_opt_set(mms->mms_hd->priv_data, "http_proxy", "", 0);
++    if (err < 0)
++        goto fail;
++
+     if (!mms->mms_hd->protocol_whitelist && h->protocol_whitelist) {
+         mms->mms_hd->protocol_whitelist = av_strdup(h->protocol_whitelist);
+         if (!mms->mms_hd->protocol_whitelist) {
+@@ -297,6 +303,18 @@
+     av_log(NULL, AV_LOG_TRACE, "out_buffer is %s", headers);
+     av_opt_set(mms->mms_hd->priv_data, "headers", headers, 0);
+ 
++    err = av_opt_set_int(mms->mms_hd->priv_data, "max_redirects", 0, 0);
++    if (err >= 0)
++        err = av_opt_set(mms->mms_hd->priv_data, "http_proxy", "", 0);
++    if (err < 0)
++        goto fail;
++    if (h->protocol_whitelist) {
++        mms->mms_hd->protocol_whitelist = av_strdup(h->protocol_whitelist);
++        if (!mms->mms_hd->protocol_whitelist) {
++            err = AVERROR(ENOMEM);
++            goto fail;
++        }
++    }
+     err = ffurl_connect(mms->mms_hd, NULL);
+     if (err) {
+           goto fail;

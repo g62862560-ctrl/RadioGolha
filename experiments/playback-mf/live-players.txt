@@ -1,0 +1,190 @@
+preset=1 utc=2026-12-02T14:02:26.4981075Z
+913186494769 pid=9336 state opening attempt=1 worker=11656
+913227330068 pid=11656 source-opening
+913345234835 pid=11656 source-open format=16 bit PCM: 16000Hz 2 channels capacity=51200
+913349740252 pid=11656 decoded-nonzero bytes=3200
+913403894854 pid=11656 output-clock
+913403896711 pid=9336 state playing worker=11656
+913405149433 pid=11656 output-clock
+913406535093 pid=11656 output-clock
+913407926383 pid=11656 output-clock
+913409306956 pid=11656 output-clock
+913410563635 pid=11656 output-clock
+913411965240 pid=11656 output-clock
+913413355555 pid=11656 output-clock
+913414740340 pid=11656 output-clock
+913416139457 pid=11656 output-clock
+913417533346 pid=11656 output-clock
+913418929431 pid=11656 output-clock
+913420309966 pid=11656 output-clock
+913421715293 pid=11656 output-clock
+913422975698 pid=11656 output-clock
+913425447970 pid=9336 worker-reaped worker=11656 exit=0 killed=False stop-ms=113
+913425461920 pid=9336 state stopped reason=duration
+exit=0
+preset=2 utc=2026-12-02T14:02:50.7436302Z
+913431189885 pid=13004 state opening attempt=1 worker=9120
+913461269948 pid=9120 iran-route 302 http -> https://n0d.radiojar.com/iintl_c
+913461457922 pid=9120 source-opening
+913489320497 pid=9120 source-open format=16 bit PCM: 44100Hz 2 channels capacity=141120
+913500163702 pid=9120 decoded-nonzero bytes=8820
+913504161733 pid=9120 output-clock
+913504163766 pid=13004 state playing worker=9120
+913505647224 pid=9120 output-clock
+913507086960 pid=9120 output-clock
+913508462606 pid=9120 output-clock
+913509857070 pid=9120 output-clock
+913511256475 pid=9120 output-clock
+913512644381 pid=9120 output-clock
+913514042645 pid=9120 output-clock
+913515423818 pid=9120 output-clock
+913516807167 pid=9120 output-clock
+913518200628 pid=9120 output-clock
+913519586632 pid=9120 output-clock
+913520837138 pid=9120 output-clock
+913522228457 pid=9120 output-clock
+913523512500 pid=9120 output-clock
+913525116547 pid=13004 worker-reaped worker=9120 exit=0 killed=False stop-ms=87
+913525124601 pid=13004 state stopped reason=duration
+exit=0
+preset=3 utc=2026-12-02T14:03:00.8029643Z
+913531696862 pid=1988 state opening attempt=1 worker=4340
+913541013628 pid=4340 source-opening
+913568314985 pid=4340 source-open format=16 bit PCM: 44100Hz 2 channels capacity=141120
+913598488147 pid=4340 decoded-nonzero bytes=8820
+913602015707 pid=4340 output-clock
+913602017919 pid=1988 state playing worker=4340
+913603570641 pid=4340 output-clock
+913605415108 pid=4340 output-clock
+913606791518 pid=4340 output-clock
+913608956041 pid=4340 output-clock
+913610988029 pid=4340 output-clock
+913612636284 pid=4340 output-clock
+913614213624 pid=4340 output-clock
+913615883040 pid=4340 output-clock
+913617381661 pid=4340 output-clock
+913618824360 pid=4340 output-clock
+913620214126 pid=4340 output-clock
+913621606272 pid=4340 output-clock
+913640879795 pid=1988 worker-reaped worker=4340 exit=-1 killed=True stop-ms=1863
+913642479971 pid=1988 state stopped reason=duration
+exit=0
+preset=4 utc=2026-12-02T14:03:12.5119616Z
+913653226103 pid=15944 state opening attempt=1 worker=14524
+913655744592 pid=14524 source-opening
+913669773996 pid=14524 source-open format=16 bit PCM: 44100Hz 2 channels capacity=141120
+913686037092 pid=14524 decoded-nonzero bytes=8820
+913690387463 pid=14524 output-clock
+913690399863 pid=15944 state playing worker=14524
+913691734801 pid=14524 output-clock
+913693382385 pid=14524 output-clock
+913694885313 pid=14524 output-clock
+913697088755 pid=14524 output-clock
+913698624458 pid=14524 output-clock
+913700845644 pid=14524 output-clock
+913702410172 pid=14524 output-clock
+913703809325 pid=14524 output-clock
+913705120885 pid=14524 output-clock
+913706531576 pid=14524 output-clock
+913708027054 pid=14524 output-clock
+913709385487 pid=14524 output-clock
+913713049407 pid=15944 worker-reaped worker=14524 exit=0 killed=False stop-ms=240
+913713056519 pid=15944 state stopped reason=duration
+exit=0
+preset=5 utc=2026-12-02T14:03:19.4952406Z
+913717623453 pid=15760 state opening attempt=1 worker=1912
+913722523186 pid=1912 source-opening
+913759255598 pid=1912 source-open format=16 bit PCM: 44100Hz 2 channels capacity=141120
+913778057447 pid=1912 decoded-nonzero bytes=8820
+913782236728 pid=1912 output-clock
+913782238484 pid=15760 state playing worker=1912
+913783526571 pid=1912 output-clock
+913784799488 pid=1912 output-clock
+913786185513 pid=1912 output-clock
+913787595164 pid=1912 output-clock
+913788977802 pid=1912 output-clock
+913790246622 pid=1912 output-clock
+913791633765 pid=1912 output-clock
+913792920499 pid=1912 output-clock
+913794279555 pid=1912 output-clock
+913795665727 pid=1912 output-clock
+913796928650 pid=1912 output-clock
+913798319345 pid=1912 output-clock
+913799579067 pid=1912 output-clock
+913800977458 pid=1912 output-clock
+913802370668 pid=1912 output-clock
+913803092559 pid=15760 worker-reaped worker=1912 exit=0 killed=False stop-ms=71
+913803095972 pid=15760 state stopped reason=duration
+exit=0
+preset=6 utc=2026-12-02T14:03:28.4994730Z
+913804843330 pid=13440 state opening attempt=1 worker=10188
+913806047166 pid=10188 source-opening
+913818045768 pid=10188 source-open format=16 bit PCM: 44100Hz 2 channels capacity=141120
+913827673684 pid=10188 decoded-nonzero bytes=8820
+913831457282 pid=10188 output-clock
+913831459295 pid=13440 state playing worker=10188
+913832889761 pid=10188 output-clock
+913834224113 pid=10188 output-clock
+913835594454 pid=10188 output-clock
+913836977524 pid=10188 output-clock
+913838235476 pid=10188 output-clock
+913839487874 pid=10188 output-clock
+913840893769 pid=10188 output-clock
+913842284646 pid=10188 output-clock
+913843683171 pid=10188 output-clock
+913845070173 pid=10188 output-clock
+913846456642 pid=10188 output-clock
+913847852400 pid=10188 output-clock
+913849263606 pid=10188 output-clock
+913850511062 pid=10188 output-clock
+913852301444 pid=13440 worker-reaped worker=10188 exit=0 killed=False stop-ms=55
+913852308692 pid=13440 state stopped reason=duration
+exit=0
+preset=7 utc=2026-12-02T14:03:33.4273698Z
+913854957308 pid=5188 state opening attempt=1 worker=1904
+913857091430 pid=1904 source-opening
+913876386731 pid=1904 source-open format=16 bit PCM: 44100Hz 2 channels capacity=141120
+913912343646 pid=1904 decoded-nonzero bytes=8820
+913935875789 pid=1904 output-clock
+913935878642 pid=5188 state playing worker=1904
+913937223672 pid=1904 output-clock
+913938629384 pid=1904 output-clock
+913940276256 pid=1904 output-clock
+913941791281 pid=1904 output-clock
+913943313823 pid=1904 output-clock
+913944698348 pid=1904 output-clock
+913946072618 pid=1904 output-clock
+913947430216 pid=1904 output-clock
+913948779041 pid=1904 output-clock
+913950136499 pid=1904 output-clock
+913951418514 pid=1904 output-clock
+913952829058 pid=1904 output-clock
+913954195732 pid=1904 output-clock
+913955567272 pid=1904 output-clock
+913957119307 pid=5188 worker-reaped worker=1904 exit=0 killed=False stop-ms=91
+913957130086 pid=5188 state stopped reason=duration
+exit=0
+preset=8 utc=2026-12-02T14:03:43.9050930Z
+913961265767 pid=10392 state opening attempt=1 worker=13712
+913967495796 pid=13712 source-opening
+913988110110 pid=13712 source-open format=16 bit PCM: 44100Hz 2 channels capacity=141120
+914020755934 pid=13712 decoded-nonzero bytes=8820
+914022755555 pid=13712 output-clock
+914022757364 pid=10392 state playing worker=13712
+914024114827 pid=13712 output-clock
+914025492490 pid=13712 output-clock
+914026889887 pid=13712 output-clock
+914028249498 pid=13712 output-clock
+914029519779 pid=13712 output-clock
+914030898574 pid=13712 output-clock
+914032303939 pid=13712 output-clock
+914033682042 pid=13712 output-clock
+914035068961 pid=13712 output-clock
+914036446142 pid=13712 output-clock
+914037825835 pid=13712 output-clock
+914039225415 pid=13712 output-clock
+914040665688 pid=13712 output-clock
+914042140524 pid=13712 output-clock
+914044089032 pid=10392 worker-reaped worker=13712 exit=0 killed=False stop-ms=79
+914044098048 pid=10392 state stopped reason=duration
+exit=0

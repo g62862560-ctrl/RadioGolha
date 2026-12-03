@@ -1,0 +1,8 @@
+bin/
+obj/
+__pycache__/
+*.exe
+*.dll
+*.pcm
+*.aac
+*.jsonl
