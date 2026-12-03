@@ -20,7 +20,9 @@
 
 // JNI result codes: EOF, cancelled, bad argument/state, open failure, decode/I/O failure.
 enum { END = -1, CANCELLED = -2, INVALID = -3, OPEN_FAILED = -4, READ_FAILED = -5 };
-enum { RATE = 48000, FRAME_BYTES = 4, PCM_FRAMES = 16384, MAX_INPUT_SAMPLES = 8192 };
+enum { RATE = 48000, FRAME_BYTES = 4, MIN_INPUT_RATE = 8000, MAX_INPUT_SAMPLES = 8192 };
+// Budget the largest permitted upsample plus room for the resampler's delay and rounding.
+enum { MAX_PCM_FRAMES = MAX_INPUT_SAMPLES * RATE / MIN_INPUT_RATE + 1024 };
 
 typedef struct {
     jlong id;
@@ -38,7 +40,8 @@ typedef struct {
     int input_rate, input_format;
     int stream, started, ready, draining, terminal;
     int pending, offset;
-    int16_t pcm[PCM_FRAMES * 2];
+    uint8_t *pcm;
+    unsigned int pcm_capacity;
 } Decoder;
 
 static pthread_mutex_t handles_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -55,6 +58,8 @@ static void clear_stream(Decoder *d)
     avcodec_free_context(&d->codec);
     avformat_close_input(&d->fmt);
     avio_closep(&d->io);
+    av_freep(&d->pcm);
+    d->pcm_capacity = 0;
 }
 
 static void release(Decoder *d)
@@ -198,7 +203,7 @@ static int open_stream(Decoder *d, const char *url, const char *ca)
 static int convert(Decoder *d, AVFrame *frame)
 {
     if (frame) {
-        if (frame->sample_rate < 8000 || frame->sample_rate > 192000 ||
+        if (frame->sample_rate < MIN_INPUT_RATE || frame->sample_rate > 192000 ||
             frame->nb_samples < 0 || frame->nb_samples > MAX_INPUT_SAMPLES ||
             frame->ch_layout.nb_channels < 1 || frame->ch_layout.nb_channels > 8)
             return READ_FAILED;
@@ -226,10 +231,15 @@ static int convert(Decoder *d, AVFrame *frame)
     }
     int samples = frame ? frame->nb_samples : 0;
     int bound = swr_get_out_samples(d->swr, samples);
-    if (bound < 0 || bound > PCM_FRAMES)
+    if (bound < 0 || bound > MAX_PCM_FRAMES)
         return READ_FAILED;
-    uint8_t *output[] = { (uint8_t *)d->pcm };
-    int n = swr_convert(d->swr, output, PCM_FRAMES,
+    if (!bound)
+        return 0;
+    av_fast_malloc(&d->pcm, &d->pcm_capacity, bound * FRAME_BYTES);
+    if (!d->pcm)
+        return READ_FAILED;
+    uint8_t *output[] = { d->pcm };
+    int n = swr_convert(d->swr, output, bound,
                         frame ? (const uint8_t **)frame->extended_data : NULL, samples);
     return n < 0 ? READ_FAILED : n * FRAME_BYTES;
 }
