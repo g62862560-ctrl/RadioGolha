@@ -1,0 +1,12 @@
+{"host_utc_epoch": 1796302019.4854977, "mode": "controlled", "serial": "emulator-5566", "artifact": "43808202D302E84EDD09943E5A1980679C4C30E4AD05761A7B5E4B65FB4F44EC", "tap_timeout_s": 25.0, "quiet_s": 2}
+{"host_utc_epoch": 1796302049.6613061, "case": "warmup-A", "action": "play", "marker": "026135988406_1", "pid": 29726}
+{"host_utc_epoch": 1796302053.3931384, "case": "warmup-A", "verdict": "render", "generation": 1, "device_elapsed_s": 2.896, "events": [["rendered", 1, 2176]]}
+{"host_utc_epoch": 1796302068.3002756, "case": "001-B-direct-switch", "action": "play", "marker": "026135988406_2", "pid": 29726}
+{"host_utc_epoch": 1796302070.5634077, "case": "001-B-direct-switch", "verdict": "render", "generation": 2, "device_elapsed_s": 2.063, "events": [["released", 1, null], ["rendered", 2, 1088]]}
+{"host_utc_epoch": 1796302073.915495, "case": "002-A-before", "action": "stop", "marker": "026135988406_3", "pid": 29726}
+{"host_utc_epoch": 1796302076.1106236, "case": "002-A-before", "verdict": "stop", "generation": 2, "device_elapsed_s": 0.075, "events": [["stopped", 2, null], ["released", 2, null]]}
+{"host_utc_epoch": 1796302089.1517308, "case": "002-A-stop-start", "action": "play", "marker": "026135988406_4", "pid": 29726}
+{"host_utc_epoch": 1796302091.7440586, "case": "002-A-stop-start", "verdict": "render", "generation": 3, "device_elapsed_s": 2.37, "events": [["rendered", 3, 3264]]}
+{"host_utc_epoch": 1796302096.0087295, "case": "controlled-final", "action": "stop", "marker": "026135988406_5", "pid": 29726}
+{"host_utc_epoch": 1796302098.3134062, "case": "controlled-final", "verdict": "stop", "generation": 3, "device_elapsed_s": 0.119, "events": [["stopped", 3, null], ["released", 3, null]]}
+{"host_utc_epoch": 1796302100.7874503, "mode": "controlled", "verdict": "pass"}
