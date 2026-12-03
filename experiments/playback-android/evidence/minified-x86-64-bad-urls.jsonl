@@ -1,0 +1,26 @@
+{"host_utc_epoch": 1796302172.6381884, "mode": "bad", "serial": "emulator-5566", "artifact": "43808202D302E84EDD09943E5A1980679C4C30E4AD05761A7B5E4B65FB4F44EC", "tap_timeout_s": 35.0, "quiet_s": 10.0}
+{"host_utc_epoch": 1796302180.6661804, "case": "unsupported", "action": "play", "marker": "b4c2e11e27f4_1", "pid": 30606}
+{"host_utc_epoch": 1796302193.7341182, "case": "unsupported", "verdict": "no-render", "status": "Use HTTP, HTTPS, MMSH, MMST, or the original Radio Golha MMS address.", "events": []}
+{"host_utc_epoch": 1796302196.1995828, "case": "unsupported-cancel", "action": "stop", "marker": "b4c2e11e27f4_2", "pid": 30606}
+{"host_utc_epoch": 1796302209.6250548, "case": "unsupported", "verdict": "cancelled", "status": "Stopped", "events": []}
+{"host_utc_epoch": 1796302220.071249, "case": "unsupported-recovery", "action": "play", "marker": "b4c2e11e27f4_3", "pid": 30606}
+{"host_utc_epoch": 1796302222.4800668, "case": "unsupported-recovery", "verdict": "render", "generation": 1, "device_elapsed_s": 2.187, "events": [["rendered", 1, 2176]]}
+{"host_utc_epoch": 1796302225.8393886, "case": "unsupported-recovery", "action": "stop", "marker": "b4c2e11e27f4_4", "pid": 30606}
+{"host_utc_epoch": 1796302236.0121226, "case": "unsupported-recovery", "verdict": "stop", "generation": 1, "device_elapsed_s": 0.058, "events": [["stopped", 1, null], ["released", 1, null]]}
+{"host_utc_epoch": 1796302247.9553041, "case": "malformed", "action": "play", "marker": "b4c2e11e27f4_5", "pid": 30606}
+{"host_utc_epoch": 1796302261.1197445, "case": "malformed", "verdict": "no-render", "status": "Use HTTP, HTTPS, MMSH, MMST, or the original Radio Golha MMS address.", "events": []}
+{"host_utc_epoch": 1796302263.6362746, "case": "malformed-cancel", "action": "stop", "marker": "b4c2e11e27f4_6", "pid": 30606}
+{"host_utc_epoch": 1796302276.7768636, "case": "malformed", "verdict": "cancelled", "status": "Stopped", "events": []}
+{"host_utc_epoch": 1796302285.8982525, "case": "malformed-recovery", "action": "play", "marker": "b4c2e11e27f4_7", "pid": 30606}
+{"host_utc_epoch": 1796302288.634639, "case": "malformed-recovery", "verdict": "render", "generation": 2, "device_elapsed_s": 2.528, "events": [["rendered", 2, 2176]]}
+{"host_utc_epoch": 1796302291.878786, "case": "malformed-recovery", "action": "stop", "marker": "b4c2e11e27f4_8", "pid": 30606}
+{"host_utc_epoch": 1796302302.0250478, "case": "malformed-recovery", "verdict": "stop", "generation": 2, "device_elapsed_s": 0.053, "events": [["stopped", 2, null], ["released", 2, null]]}
+{"host_utc_epoch": 1796302313.3426137, "case": "http-404", "action": "play", "marker": "b4c2e11e27f4_9", "pid": 30606}
+{"host_utc_epoch": 1796302326.9515176, "case": "http-404", "verdict": "no-render", "status": "Stream unavailable; reconnecting\u2026", "events": [["released", 3, null], ["released", 4, null], ["released", 5, null], ["released", 6, null], ["released", 7, null]]}
+{"host_utc_epoch": 1796302330.544113, "case": "http-404-cancel", "action": "stop", "marker": "b4c2e11e27f4_10", "pid": 30606}
+{"host_utc_epoch": 1796302344.1371598, "case": "http-404", "verdict": "cancelled", "status": "Stopped", "events": []}
+{"host_utc_epoch": 1796302353.3842916, "case": "http-404-recovery", "action": "play", "marker": "b4c2e11e27f4_11", "pid": 30606}
+{"host_utc_epoch": 1796302355.9049234, "case": "http-404-recovery", "verdict": "render", "generation": 8, "device_elapsed_s": 2.286, "events": [["rendered", 8, 1088]]}
+{"host_utc_epoch": 1796302358.8966188, "case": "http-404-recovery", "action": "stop", "marker": "b4c2e11e27f4_12", "pid": 30606}
+{"host_utc_epoch": 1796302369.0672174, "case": "http-404-recovery", "verdict": "stop", "generation": 8, "device_elapsed_s": 0.047, "events": [["stopped", 8, null], ["released", 8, null]]}
+{"host_utc_epoch": 1796302371.3299332, "mode": "bad", "verdict": "pass"}
