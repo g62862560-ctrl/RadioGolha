@@ -201,7 +201,12 @@ class PlaybackWorker(
                         break
                     }
                 }
-                Thread.sleep(POLL_MS)
+                if (pcm == null && drainUntil == Long.MAX_VALUE) {
+                    // A fractional decoder chunk can be much shorter than the polling interval.
+                    pending = ready.poll(POLL_MS, TimeUnit.MILLISECONDS)
+                } else {
+                    Thread.sleep(POLL_MS)
+                }
             }
         } finally {
             try {
