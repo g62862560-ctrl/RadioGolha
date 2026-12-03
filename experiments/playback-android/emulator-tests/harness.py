@@ -100,7 +100,8 @@ class Run:
     def adb(self, *args, timeout=25):
         p = subprocess.run(self.base + list(args), capture_output=True, encoding='utf-8', errors='replace', timeout=timeout)
         if p.returncode:
-            raise RuntimeError(f'adb {args[:3]}: {p.stderr.strip() or p.stdout.strip()}')
+            detail = p.stderr.strip() or p.stdout.strip()[-1000:]
+            raise RuntimeError(f'adb {args[:3]} (exit {p.returncode}): {detail}')
         return p.stdout
 
     def save(self, name, text):
@@ -179,7 +180,8 @@ class Run:
             length = len(field.get('text', '').encode('utf-16-le')) // 2
             self.adb('shell', f'input tap {x} {y} && input keyevent KEYCODE_MOVE_END ' +
                      'KEYCODE_DEL ' * length + f'&& input text {url}')
-            if re.search(r'\bmInputShown=true\b', self.adb('shell', 'dumpsys', 'input_method')):
+            ime = self.adb('shell', 'dumpsys input_method | grep mInputShown || true')
+            if re.search(r'\bmInputShown=true\b', ime):
                 self.adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
             tree = self.ui()
         if self.text(tree, 'url') != url:
