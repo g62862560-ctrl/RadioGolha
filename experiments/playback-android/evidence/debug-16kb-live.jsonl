@@ -1,0 +1,34 @@
+{"host_utc_epoch": 1796300465.0258687, "mode": "live", "serial": "emulator-5566", "artifact": "C61229DA8C11F7DDFCB2457E0C9C411BC29D8FF2632D1DA9F8409B56EBEEF68B", "tap_timeout_s": 45.0, "quiet_s": 2}
+{"host_utc_epoch": 1796300488.8597848, "case": "Radio Golha", "action": "play", "marker": "e8f6aa64d2ab_1", "pid": 18489}
+{"host_utc_epoch": 1796300492.3562694, "case": "Radio Golha", "verdict": "render", "generation": 1, "device_elapsed_s": 3.301, "events": [["rendered", 1, 2176]]}
+{"host_utc_epoch": 1796300495.55537, "case": "Radio Golha", "action": "stop", "marker": "e8f6aa64d2ab_2", "pid": 18489}
+{"host_utc_epoch": 1796300497.804718, "case": "Radio Golha", "verdict": "stop", "generation": 2, "device_elapsed_s": 0.107, "events": [["stopped", 2, null], ["released", 2, null]]}
+{"host_utc_epoch": 1796300514.2812965, "case": "Iran International", "action": "play", "marker": "e8f6aa64d2ab_3", "pid": 18489}
+{"host_utc_epoch": 1796300519.1470299, "case": "Iran International", "verdict": "render", "generation": 3, "device_elapsed_s": 4.659, "events": [["rendered", 3, 1088]]}
+{"host_utc_epoch": 1796300522.2568138, "case": "Iran International", "action": "stop", "marker": "e8f6aa64d2ab_4", "pid": 18489}
+{"host_utc_epoch": 1796300524.4240954, "case": "Iran International", "verdict": "stop", "generation": 3, "device_elapsed_s": 0.06, "events": [["stopped", 3, null], ["released", 3, null]]}
+{"host_utc_epoch": 1796300540.4585884, "case": "Radio Farda", "action": "play", "marker": "e8f6aa64d2ab_5", "pid": 18489}
+{"host_utc_epoch": 1796300547.7188458, "case": "Radio Farda", "verdict": "render", "generation": 4, "device_elapsed_s": 7.113, "events": [["rendered", 4, 1088]]}
+{"host_utc_epoch": 1796300550.9754004, "case": "Radio Farda", "action": "stop", "marker": "e8f6aa64d2ab_6", "pid": 18489}
+{"host_utc_epoch": 1796300553.1677063, "case": "Radio Farda", "verdict": "stop", "generation": 4, "device_elapsed_s": 0.085, "events": [["stopped", 4, null], ["released", 4, null]]}
+{"host_utc_epoch": 1796300569.006644, "case": "Radio Navahang", "action": "play", "marker": "e8f6aa64d2ab_7", "pid": 18489}
+{"host_utc_epoch": 1796300574.1650796, "case": "Radio Navahang", "verdict": "render", "generation": 5, "device_elapsed_s": 4.972, "events": [["rendered", 5, 2176]]}
+{"host_utc_epoch": 1796300577.2713866, "case": "Radio Navahang", "action": "stop", "marker": "e8f6aa64d2ab_8", "pid": 18489}
+{"host_utc_epoch": 1796300579.4700258, "case": "Radio Navahang", "verdict": "stop", "generation": 5, "device_elapsed_s": 0.095, "events": [["stopped", 5, null], ["released", 5, null]]}
+{"host_utc_epoch": 1796300595.182652, "case": "Radio Simorgh", "action": "play", "marker": "e8f6aa64d2ab_9", "pid": 18489}
+{"host_utc_epoch": 1796300601.4592583, "case": "Radio Simorgh", "verdict": "render", "generation": 6, "device_elapsed_s": 6.042, "events": [["rendered", 6, 1088]]}
+{"host_utc_epoch": 1796300604.5938604, "case": "Radio Simorgh", "action": "stop", "marker": "e8f6aa64d2ab_10", "pid": 18489}
+{"host_utc_epoch": 1796300606.7770672, "case": "Radio Simorgh", "verdict": "stop", "generation": 6, "device_elapsed_s": 0.066, "events": [["stopped", 6, null], ["released", 6, null]]}
+{"host_utc_epoch": 1796300623.3302815, "case": "Radio Yar", "action": "play", "marker": "e8f6aa64d2ab_11", "pid": 18489}
+{"host_utc_epoch": 1796300628.2093885, "case": "Radio Yar", "verdict": "render", "generation": 7, "device_elapsed_s": 4.716, "events": [["rendered", 7, 2176]]}
+{"host_utc_epoch": 1796300631.3659241, "case": "Radio Yar", "action": "stop", "marker": "e8f6aa64d2ab_12", "pid": 18489}
+{"host_utc_epoch": 1796300633.6058853, "case": "Radio Yar", "verdict": "stop", "generation": 7, "device_elapsed_s": 0.118, "events": [["stopped", 7, null], ["released", 7, null]]}
+{"host_utc_epoch": 1796300649.1488476, "case": "Radio Gachsaran", "action": "play", "marker": "e8f6aa64d2ab_13", "pid": 18489}
+{"host_utc_epoch": 1796300653.5800393, "case": "Radio Gachsaran", "verdict": "render", "generation": 8, "device_elapsed_s": 4.294, "events": [["rendered", 8, 1088]]}
+{"host_utc_epoch": 1796300656.5797348, "case": "Radio Gachsaran", "action": "stop", "marker": "e8f6aa64d2ab_14", "pid": 18489}
+{"host_utc_epoch": 1796300658.732642, "case": "Radio Gachsaran", "verdict": "stop", "generation": 8, "device_elapsed_s": 0.046, "events": [["stopped", 8, null], ["released", 8, null]]}
+{"host_utc_epoch": 1796300674.611424, "case": "Radio Sarcheshme", "action": "play", "marker": "e8f6aa64d2ab_15", "pid": 18489}
+{"host_utc_epoch": 1796300677.3548472, "case": "Radio Sarcheshme", "verdict": "render", "generation": 9, "device_elapsed_s": 2.58, "events": [["rendered", 9, 1088]]}
+{"host_utc_epoch": 1796300680.3135722, "case": "Radio Sarcheshme", "action": "stop", "marker": "e8f6aa64d2ab_16", "pid": 18489}
+{"host_utc_epoch": 1796300682.519337, "case": "Radio Sarcheshme", "verdict": "stop", "generation": 9, "device_elapsed_s": 0.102, "events": [["stopped", 9, null], ["released", 9, null]]}
+{"host_utc_epoch": 1796300684.7808006, "mode": "live", "verdict": "pass"}
