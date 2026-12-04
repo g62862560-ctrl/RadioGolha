@@ -50,7 +50,7 @@ tasks.named("preBuild") { dependsOn(copySeed) }
 
 dependencies {
     // LibVLC: same engine as the Windows app, needed for mms:// streams.
-    implementation("org.videolan.android:libvlc-all:3.6.0")
+    implementation("org.videolan.android:libvlc-all:3.6.5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // android.jar's org.json is a stub in JVM tests
 }

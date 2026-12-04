@@ -8,7 +8,7 @@ app = str(Path(sys.argv[1]).resolve())
 output = Path(sys.argv[2])
 output.mkdir(parents=True, exist_ok=True)
 presets = json.loads(subprocess.check_output([app, 'list'], text=True, timeout=5))
-assert len(presets) == 8
+assert presets
 all_passed = True
 for preset in presets + [{'name': 'Golha explicit MMST', 'url': 'mmst://www.radiogolha.net/RadioGolha'}]:
     name = preset['name']

@@ -321,8 +321,8 @@ class Run:
 
     def live(self):
         stations = json.loads(SEEDS.read_text(encoding='utf-8-sig'))
-        if len(stations) != 8 or len({s['url'] for s in stations}) != 8:
-            raise RuntimeError('Expected exactly eight distinct station seeds')
+        if not stations or len({s['url'] for s in stations}) != len(stations):
+            raise RuntimeError('Expected distinct station seeds')
         failed = []
         for station in stations:
             name = station['name']

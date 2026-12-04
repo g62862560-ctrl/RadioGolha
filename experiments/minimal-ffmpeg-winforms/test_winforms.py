@@ -99,7 +99,7 @@ def play_station(url, text, play):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('app', type=Path)
-    parser.add_argument('--url', action='append', help='Override the built-in eight stations')
+    parser.add_argument('--url', action='append', help='Override the built-in stations')
     parser.add_argument('--timeout', type=float, default=25)
     parser.add_argument('--results', type=Path)
     parser.add_argument('--cycles', type=int, default=0, help='Blocked-open switch/stop cycles on a local fixture')

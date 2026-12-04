@@ -38,5 +38,110 @@
     "name": "Radio Sarcheshme",
     "url": "http://sarcheshmeh.icdndhcp.com:18452/stream",
     "favorite": false
+  },
+  {
+    "name": "RFI Persian",
+    "url": "https://rfienpersan64k.ice.infomaniak.ch/rfienpersan-64k.mp3",
+    "favorite": false
+  },
+  {
+    "name": "VOA Persian",
+    "url": "https://voa-ingest.akamaized.net/hls/live/2035238/163_412L/playlist412L.m3u8",
+    "favorite": false
+  },
+  {
+    "name": "Radio Hamrah",
+    "url": "https://stream.zeno.fm/gxdq0awu30duv",
+    "favorite": false
+  },
+  {
+    "name": "Radio Iran KIRN 670 AM",
+    "url": "https://ice41.securenetsystems.net/KIRN",
+    "favorite": false
+  },
+  {
+    "name": "Radio Ayeneh",
+    "url": "https://mediabroadcast2.radioca.st/stream",
+    "favorite": false
+  },
+  {
+    "name": "Radio Mihan",
+    "url": "https://radio.mihantv.com/mihan",
+    "favorite": false
+  },
+  {
+    "name": "Radio Gheseh (stories)",
+    "url": "https://audio.radiogheseh.com/gheseh",
+    "favorite": false
+  },
+  {
+    "name": "Radio Javdan",
+    "url": "https://a7.asurahosting.com/listen/radio_javdan/radio.mp3",
+    "favorite": false
+  },
+  {
+    "name": "Radio Payam Gothenburg",
+    "url": "https://stream.radiopayam.se:8443/;",
+    "favorite": false
+  },
+  {
+    "name": "Radio Mojahed",
+    "url": "https://s2.radio.co/s830691c74/listen",
+    "favorite": false
+  },
+  {
+    "name": "Afghanistan International (Dari)",
+    "url": "https://stream.radiojar.com/vemf3w2rv38uv",
+    "favorite": false
+  },
+  {
+    "name": "BBC Dari",
+    "url": "https://stream.live.vc.bbcmedia.co.uk/bbc_dari_radio",
+    "favorite": false
+  },
+  {
+    "name": "Radio Azadi (Dari/Pashto)",
+    "url": "https://rferl-ingest.akamaized.net/hls/live/2121749/axia01/master.m3u8",
+    "favorite": false
+  },
+  {
+    "name": "Radio Begum (Dari/Pashto)",
+    "url": "https://s5.radio.co/se6264cb34/listen",
+    "favorite": false
+  },
+  {
+    "name": "Quran Translation (Farsi)",
+    "url": "https://serverkw.quran-uni.com:8144/;",
+    "favorite": false
+  },
+  {
+    "name": "Radio Mojdeh (Christian)",
+    "url": "https://ic2326.c1261.fastserv.com/rm128",
+    "favorite": false
+  },
+  {
+    "name": "Hope for Tomorrow (Christian)",
+    "url": "https://radio.truth.fm:8000/pipfa",
+    "favorite": false
+  },
+  {
+    "name": "Persian World Radio (Christian)",
+    "url": "https://s2.radio.co/s42e63dc37/listen",
+    "favorite": false
+  },
+  {
+    "name": "Persian Word Radio (Christian)",
+    "url": "https://streamer.radio.co/sbe2d98b74/listen",
+    "favorite": false
+  },
+  {
+    "name": "Radio Mokashefeh (Christian)",
+    "url": "https://s2.radio.co/sbe3f44c5d/listen",
+    "favorite": false
+  },
+  {
+    "name": "Radio Kalameh Omid (Christian)",
+    "url": "https://listen.radioking.com/radio/330505/stream/378796",
+    "favorite": false
   }
 ]
